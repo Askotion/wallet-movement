@@ -3,6 +3,7 @@ import { scanBlock, txidKey } from './blockscan.js';
 import { traceMove } from './trace.js';
 import { CAT_INDEX } from './labels.js';
 import { computeRisk } from './risk.js';
+import STATIC from './static.gen.js';
 
 const GENESIS_DAY = Date.UTC(2009, 0, 3) / 1000;
 const DAY = 86400;
@@ -198,11 +199,44 @@ async function buildSummary(env) {
   };
 }
 
+// daily movement aggregates for the zoomable timeline: [day, catIndex, outputs, sats, patoshi]
+async function buildTimeline(env) {
+  const { results } = await env.DB.prepare(`
+    SELECT CAST((o.spend_time - ?) / 86400 AS INTEGER) d, COALESCE(m.dest_cat, 'pending') cat,
+           COUNT(*) n, SUM(o.value) v, SUM(o.patoshi) p
+    FROM outputs o LEFT JOIN moves m ON m.spend_txid = o.spend_txid
+    WHERE o.spent = 1 GROUP BY 1, 2 ORDER BY 1`).bind(GENESIS_DAY).all();
+  return { rows: results.map((r) => [r.d, CAT_INDEX[r.cat] ?? CAT_INDEX.pending, r.n, r.v, r.p]) };
+}
+
+// daily BTC/USD close from mempool.space (free, starts July 2010), cached for 6 hours
+async function getPrice(env) {
+  const cached = await env.CACHE.get('price.json', 'json');
+  if (cached && Date.now() / 1000 - cached.fetched_at < 6 * 3600) return cached;
+  try {
+    const res = await fetch('https://mempool.space/api/v1/historical-price?currency=USD', { headers: { 'user-agent': 'genesis-watch/0.1' } });
+    if (!res.ok) throw new Error('price HTTP ' + res.status);
+    const { prices } = await res.json();
+    const byDay = new Map();
+    for (const p of prices.sort((a, b) => a.time - b.time)) {
+      if (!p.USD) continue;
+      byDay.set(Math.floor((p.time - GENESIS_DAY) / DAY), p.USD); // last value of the day wins
+    }
+    const out = { fetched_at: now(), days: [...byDay.entries()].sort((a, b) => a[0] - b[0]) };
+    await env.CACHE.put('price.json', JSON.stringify(out));
+    return out;
+  } catch (e) {
+    if (cached) return cached;
+    throw e;
+  }
+}
+
 async function refreshCaches(env) {
-  const [grid, summary] = await Promise.all([buildGrid(env), buildSummary(env)]);
+  const [grid, summary, timeline] = await Promise.all([buildGrid(env), buildSummary(env), buildTimeline(env)]);
   await Promise.all([
     env.CACHE.put('grid.bin', grid),
     env.CACHE.put('summary.json', JSON.stringify(summary)),
+    env.CACHE.put('timeline.json', JSON.stringify(timeline)),
   ]);
   return summary;
 }
@@ -248,6 +282,14 @@ async function handleApi(req, env, ctx) {
     if (!g) { await refreshCaches(env); g = await env.CACHE.get('grid.bin', 'arrayBuffer'); }
     return new Response(g, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=120' } });
   }
+  if (p === '/api/timeline') {
+    let t = await env.CACHE.get('timeline.json');
+    if (!t) { t = JSON.stringify(await buildTimeline(env)); await env.CACHE.put('timeline.json', t); }
+    return new Response(t, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120' } });
+  }
+  if (p === '/api/price') {
+    return json(await getPrice(env), { headers: { 'cache-control': 'public, max-age=3600' } });
+  }
   if (p === '/api/output') {
     const h = Number(url.searchParams.get('height'));
     const rows = await env.DB.prepare('SELECT * FROM outputs WHERE height = ? ORDER BY vout').bind(h).all();
@@ -275,6 +317,12 @@ async function handleApi(req, env, ctx) {
     args.push(limit, offset);
     return json((await env.DB.prepare(q).bind(...args).all()).results);
   }
+  if (p === '/api/admin/run') {
+    if (!env.ADMIN_KEY || req.headers.get('x-admin-key') !== env.ADMIN_KEY) return json({ error: 'forbidden' }, { status: 403 });
+    const t0 = Date.now();
+    const log = await runCron(env);
+    return json({ ms: Date.now() - t0, log }, { headers: { 'cache-control': 'no-store' } });
+  }
   if (p === '/api/status') {
     const meta = await env.DB.prepare('SELECT key, value FROM meta').all();
     return json(Object.fromEntries(meta.results.map((r) => [r.key, r.value])), { headers: { 'cache-control': 'no-store' } });
@@ -289,7 +337,9 @@ export default {
       try { return await handleApi(req, env, ctx); }
       catch (e) { return json({ error: e.message }, { status: 500 }); }
     }
-    return env.ASSETS.fetch(req);
+    const file = STATIC[url.pathname === '/' ? '/index.html' : url.pathname] || STATIC['/index.html'];
+    if (req.headers.get('if-none-match') === file.etag) return new Response(null, { status: 304 });
+    return new Response(file.body, { headers: { 'content-type': file.type, etag: file.etag, 'cache-control': 'public, max-age=300' } });
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runCron(env));

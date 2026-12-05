@@ -75,7 +75,9 @@ function renderStatus() {
   const scanned = Number(m.last_scanned || 0);
   const at = Number(m.last_scanned_at || m.last_cron || 0);
   const fresh = at && Date.now() / 1000 - at < 1800;
-  el.innerHTML = `${fresh ? '<span class="live" aria-hidden="true"></span>' : ''}${scanned ? `Block ${nf0.format(scanned)} checked ${at ? ago(at) : ''}` : 'Waiting for first scan'}${Number(m.trace_pending) ? `, tracing ${nf0.format(m.trace_pending)} moves` : ''}`;
+  const parts = [scanned ? `Block ${nf0.format(scanned)} checked${at ? ' ' + ago(at) : ''}` : 'Waiting for first scan'];
+  if (Number(m.trace_pending)) parts.push(`tracing ${nf0.format(m.trace_pending)} older moves`);
+  el.innerHTML = (fresh ? '<span class="live" aria-hidden="true"></span>' : '') + parts.join(', ');
 }
 
 function renderHero() {
@@ -651,77 +653,260 @@ function chartTip(container) {
 }
 const niceMax = (v) => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
 
-let tlRange = 'late';
+// ---------------------------------------------------------------- timeline
+// Zoomable: drag across the plot to zoom, Reset to go back. Bin size follows the
+// visible span (months > 6 years, weeks > 8 months, else days). Optional BTC price
+// line on its own right-hand scale, refitted to whatever range is visible.
+const TL = { rows: [], price: null, priceOn: false, preset: 'late', view: null, priceLoading: false };
+const dayOfUTC = (y, m, d = 1) => Math.floor((Date.UTC(y, m, d) / 1000 - GENESIS) / DAY);
+const dayDate = (d) => new Date((GENESIS + d * DAY) * 1000);
+const usd = (v) => v >= 1000 ? '$' + nf0.format(v) : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(2);
+function presetRange(p) {
+  const end = state.today + 1;
+  if (p === 'all') return [0, end];
+  if (p === 'recent') return [end - 730, end];
+  return [dayOfUTC(2012, 0), end];
+}
+async function loadTimeline() {
+  const t = await (await fetch('/api/timeline')).json();
+  TL.rows = t.rows.sort((a, b) => a[0] - b[0]);
+}
+async function loadPrice() {
+  if (TL.price || TL.priceLoading) return;
+  TL.priceLoading = true;
+  try { TL.price = (await (await fetch('/api/price')).json()).days; }
+  finally { TL.priceLoading = false; }
+}
+function makeBins(d0, d1) {
+  const span = d1 - d0;
+  const gran = span > 6 * 365 ? 'month' : span > 240 ? 'week' : 'day';
+  const starts = [];
+  if (gran === 'month') {
+    const s = dayDate(d0); let y = s.getUTCFullYear(), m = s.getUTCMonth();
+    for (;;) { const d = dayOfUTC(y, m); if (d >= d1) break; starts.push(d); if (++m === 12) { m = 0; y++; } }
+  } else {
+    const step = gran === 'week' ? 7 : 1;
+    // weeks start on Monday
+    let d = d0;
+    if (step === 7) { const wd = (dayDate(d0).getUTCDay() + 6) % 7; d = d0 - wd; }
+    for (; d < d1; d += step) starts.push(d);
+  }
+  const bins = starts.map((s, i) => ({ start: s, end: i + 1 < starts.length ? starts[i + 1] : (gran === 'month' ? (() => { const dt = dayDate(s); return dayOfUTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1); })() : s + (gran === 'week' ? 7 : 1)), cats: {}, v: 0, n: 0, p: 0 }));
+  return { gran, bins };
+}
+function binAt(bins, d) {
+  let lo = 0, hi = bins.length - 1;
+  if (d < bins[0].start || d >= bins[hi].end) return -1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bins[m].start <= d) lo = m; else hi = m - 1; }
+  return lo;
+}
+function priceTicks(lo, hi, log) {
+  if (!log) {
+    const st = niceStep(hi - lo, 5), out = [];
+    for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) out.push(v);
+    return out;
+  }
+  const out = [];
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) {
+    for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= lo && v <= hi) out.push(v); }
+  }
+  // thin out if crowded
+  while (out.length > 8) { for (let i = out.length - 2; i > 0; i -= 2) out.splice(i, 1); }
+  return out;
+}
+function niceStep(range, count) {
+  const raw = range / count, p = 10 ** Math.floor(Math.log10(raw)), n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
 function renderTimeline() {
   const el = $('#timeline');
-  const rows = state.summary.timeline;
-  const byMonth = new Map();
-  for (const r of rows) {
-    if (!r.ym) continue;
-    let m = byMonth.get(r.ym); if (!m) byMonth.set(r.ym, (m = { ym: r.ym, cats: {}, v: 0, n: 0, p: 0 }));
-    m.cats[r.cat] = (m.cats[r.cat] || 0) + r.v; m.v += r.v; m.n += r.n; m.p += r.p;
+  if (!TL.view) TL.view = presetRange(TL.preset);
+  const [v0, v1] = TL.view;
+  const { gran, bins } = makeBins(v0, v1);
+  const X0 = bins[0].start, X1 = bins[bins.length - 1].end;
+  for (const r of TL.rows) {
+    if (r[0] < X0 || r[0] >= X1) continue;
+    const b = bins[binAt(bins, r[0])]; if (!b) continue;
+    const k = CATS[r[1]]; b.cats[k] = (b.cats[k] || 0) + r[3]; b.v += r[3]; b.n += r[2]; b.p += r[4];
   }
-  const now = new Date();
-  const startY = tlRange === 'late' ? 2012 : 2009;
-  const months = [];
-  for (let y = startY; y <= now.getUTCFullYear(); y++) for (let mo = 0; mo < 12; mo++) {
-    if (y === now.getUTCFullYear() && mo > now.getUTCMonth()) break;
-    const ym = `${y}-${String(mo + 1).padStart(2, '0')}`;
-    months.push(byMonth.get(ym) || { ym, cats: {}, v: 0, n: 0, p: 0 });
-  }
-  const W = Math.max(640, el.clientWidth), H = 320, ml = 56, mr = 8, mt = 8, mb = 28;
+  const narrow = el.clientWidth < 700;
+  const priceOn = TL.priceOn && TL.price;
+  const W = Math.max(620, el.clientWidth - 36), H = narrow ? 340 : 470;
+  const ml = 58, mr = priceOn ? 66 : 14, mt = 28, mb = 30;
   const iw = W - ml - mr, ih = H - mt - mb;
-  const max = niceMax(Math.max(...months.map((m) => m.v)) / 1e8);
-  const bw = iw / months.length;
-  const y = (b) => mt + ih - (b / max) * ih;
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Monthly BTC moved from early coinbase outputs, stacked by destination' });
+  const x = (d) => ml + ((d - X0) / (X1 - X0)) * iw;
+  const max = niceMax(Math.max(1e8, ...bins.map((b) => b.v)) / 1e8);
+  const y = (btcv) => mt + ih - (btcv / max) * ih;
+
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `BTC moved from early coinbase outputs per ${gran}, ${dayToDate(X0)} to ${dayToDate(X1 - 1)}` });
+  // y grid + left axis
   for (let t = 0; t <= 4; t++) {
     const v = (max / 4) * t, yy = y(v);
     svg.appendChild(svgEl('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: t ? '#16233f' : '#34466b' }));
     const tx = svgEl('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end' }); tx.textContent = nf0.format(v); svg.appendChild(tx);
   }
-  const gap = bw > 4 ? 1.5 : 0.5;
-  months.forEach((m, i) => {
-    const x = ml + i * bw;
+  const yl = svgEl('text', { x: ml - 8, y: 11, 'text-anchor': 'end' }); yl.textContent = 'BTC moved'; svg.appendChild(yl);
+  // x ticks
+  const span = X1 - X0;
+  const ticks = [];
+  const sd = dayDate(X0), ed = dayDate(X1);
+  if (span > 3 * 365) {
+    const every = span > 12 * 365 ? 2 : 1;
+    for (let yv = sd.getUTCFullYear() + (sd.getUTCMonth() || sd.getUTCDate() > 1 ? 1 : 0); yv <= ed.getUTCFullYear(); yv++) if (yv % every === 0) ticks.push([dayOfUTC(yv, 0), String(yv)]);
+  } else if (span > 60) {
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const every = span > 540 ? 3 : 1;
+    let yv = sd.getUTCFullYear(), m = sd.getUTCMonth() + 1; if (m === 12) { m = 0; yv++; }
+    for (;;) { const d = dayOfUTC(yv, m); if (d >= X1) break; if (m % every === 0) ticks.push([d, m === 0 ? String(yv) : MON[m]]); if (++m === 12) { m = 0; yv++; } }
+  } else {
+    const every = span > 21 ? 7 : span > 10 ? 2 : 1;
+    for (let d = X0; d < X1; d++) if ((d - X0) % every === 0) ticks.push([d, dayDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })]);
+  }
+  for (const [d, label] of ticks) {
+    const xx = x(d);
+    svg.appendChild(svgEl('line', { x1: xx, x2: xx, y1: mt + ih, y2: mt + ih + 5, stroke: '#34466b' }));
+    const t = svgEl('text', { x: xx + 3, y: H - 10 }); t.textContent = label; svg.appendChild(t);
+  }
+  // bars
+  const gap = (x(bins[0].end) - x(bins[0].start)) > 5 ? 1.5 : 0.5;
+  for (const b of bins) {
+    const bx = x(b.start), bw = x(b.end) - bx;
     let acc = 0;
     for (const k of STACK) {
-      const v = (m.cats[k] || 0) / 1e8; if (!v) continue;
+      const v = (b.cats[k] || 0) / 1e8; if (!v) continue;
       const y1 = y(acc + v), y0 = y(acc);
-      const hgt = Math.max(1, y0 - y1 - (acc ? 1 : 0));
-      svg.appendChild(svgEl('rect', { x: x + gap / 2, y: y1, width: Math.max(0.8, bw - gap), height: hgt, fill: CAT[k].color, rx: bw > 6 ? 1.5 : 0 }));
+      svg.appendChild(svgEl('rect', { x: bx + gap / 2, y: y1, width: Math.max(0.8, bw - gap), height: Math.max(1, y0 - y1 - (acc ? 1 : 0)), fill: CAT[k].color, rx: bw > 6 ? 1.5 : 0 }));
       acc += v;
     }
-    if (m.p) svg.appendChild(svgEl('circle', { cx: x + bw / 2, cy: y(acc) - 6, r: 3, fill: GOLD }));
-    if (m.ym.endsWith('-01')) {
-      const lx = svgEl('text', { x: x + 2, y: H - 8 }); lx.textContent = m.ym.slice(0, 4);
-      if (tlRange === 'late' || Number(m.ym.slice(0, 4)) % 1 === 0) svg.appendChild(lx);
-      svg.appendChild(svgEl('line', { x1: x, x2: x, y1: mt + ih, y2: mt + ih + 5, stroke: '#34466b' }));
+    if (b.p) svg.appendChild(svgEl('circle', { cx: bx + bw / 2, cy: y(acc) - 7, r: 3.2, fill: GOLD }));
+  }
+  // price overlay (own right-hand scale, refitted to the visible window)
+  let pScale = null;
+  if (priceOn) {
+    const pts = TL.price.filter(([d]) => d >= X0 && d < X1);
+    if (pts.length > 1) {
+      let lo = Infinity, hi = 0;
+      for (const [, v] of pts) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      const log = hi / lo > 6;
+      const pad = log ? 1.25 : (hi - lo) * 0.08 || hi * 0.05;
+      const plo = log ? lo / pad : Math.max(0, lo - pad), phi = log ? hi * pad : hi + pad;
+      const py = log
+        ? (v) => mt + ih - ((Math.log(v) - Math.log(plo)) / (Math.log(phi) - Math.log(plo))) * ih
+        : (v) => mt + ih - ((v - plo) / (phi - plo)) * ih;
+      pScale = { py, log };
+      // thin to ~1 point per pixel
+      const stepN = Math.max(1, Math.floor(pts.length / iw));
+      let d = '';
+      pts.forEach(([day, v], i) => { if (i % stepN && i !== pts.length - 1) return; d += (d ? 'L' : 'M') + x(day + 0.5).toFixed(1) + ',' + py(v).toFixed(1); });
+      svg.appendChild(svgEl('path', { d, class: 'price-halo' }));
+      svg.appendChild(svgEl('path', { d, class: 'price' }));
+      const g = svgEl('g', { class: 'axis-r' });
+      for (const v of priceTicks(plo, phi, log)) {
+        const yy = py(v);
+        if (yy < mt - 2 || yy > mt + ih + 2) continue;
+        g.appendChild(svgEl('line', { x1: W - mr, x2: W - mr + 4, y1: yy, y2: yy, stroke: '#9eabc4' }));
+        const t = svgEl('text', { x: W - mr + 7, y: yy + 4 }); t.textContent = usd(v); g.appendChild(t);
+      }
+      const t = svgEl('text', { x: W - mr + 7, y: 11 }); t.textContent = log ? 'USD, log' : 'USD'; g.appendChild(t);
+      svg.appendChild(g);
     }
-  });
-  // hit layer
-  const hit = svgEl('rect', { x: ml, y: mt, width: iw, height: ih, fill: 'transparent' });
-  svg.appendChild(hit);
-  const cursor = svgEl('rect', { x: 0, y: mt, width: bw, height: ih, fill: '#ffffff0d', visibility: 'hidden', 'pointer-events': 'none' });
+  }
+  // interaction layer
+  const cursor = svgEl('rect', { x: 0, y: mt, width: 0, height: ih, fill: '#ffffff0f', visibility: 'hidden', 'pointer-events': 'none' });
   svg.insertBefore(cursor, svg.firstChild);
-  el.innerHTML = `<ul class="chart-legend">${STACK.map((k) => `<li><i style="background:${CAT[k].color}"></i>${CAT[k].label}</li>`).join('')}<li><i style="background:${GOLD};border-radius:50%"></i>Month with Patoshi coins moving</li></ul>`;
+  const brush = svgEl('rect', { class: 'brush', x: 0, y: mt, width: 0, height: ih, visibility: 'hidden', 'pointer-events': 'none' });
+  const marker = svgEl('circle', { r: 4, fill: '#f2f5fb', stroke: '#060b19', 'stroke-width': 2, visibility: 'hidden', 'pointer-events': 'none' });
+  const plot = svgEl('rect', { class: 'plot', x: ml, y: mt, width: iw, height: ih, fill: 'transparent' });
+  svg.appendChild(brush); svg.appendChild(marker); svg.appendChild(plot);
+
+  el.innerHTML = `<ul class="chart-legend">${STACK.map((k) => `<li><i style="background:${CAT[k].color}"></i>${CAT[k].label}</li>`).join('')}<li><i style="background:${GOLD};border-radius:50%"></i>Patoshi coins moved</li>${priceOn ? '<li><i class="line-key"></i>BTC price, right axis</li>' : ''}</ul>`;
   el.appendChild(svg);
   const tip = chartTip(el);
-  hit.addEventListener('pointermove', (e) => {
-    const r = svg.getBoundingClientRect();
-    const sx = (e.clientX - r.left) * (W / r.width);
-    const i = Math.max(0, Math.min(months.length - 1, Math.floor((sx - ml) / bw)));
-    const m = months[i];
-    cursor.setAttribute('x', ml + i * bw); cursor.setAttribute('visibility', 'visible');
-    const [yy, mm] = m.ym.split('-');
-    tip.show(`<h4>${new Date(Date.UTC(+yy, +mm - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h4>
-      ${m.v ? STACK.filter((k) => m.cats[k]).map((k) => `<div class="row"><span class="cat"><i style="background:${CAT[k].color}"></i>${CAT[k].label}</span><b>${btc(m.cats[k])}</b></div>`).join('') : '<div class="row"><span>No early coins moved</span></div>'}
-      ${m.v ? `<div class="row"><span>Total, ${m.n} outputs</span><b>${btc(m.v)} BTC</b></div>` : ''}
-      ${m.p ? `<div class="row"><span style="color:${GOLD}">Patoshi outputs</span><b>${m.p}</b></div>` : ''}`,
+  const toDay = (sx) => X0 + ((sx - ml) / iw) * (X1 - X0);
+  const svgX = (e) => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) * (W / r.width); };
+  const priceAt = (day) => { if (!TL.price) return null; let lo = 0, hi = TL.price.length - 1; if (day < TL.price[0][0]) return null; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (TL.price[m][0] <= day) lo = m; else hi = m - 1; } return TL.price[lo][1]; };
+  const fmtBin = (b) => gran === 'month'
+    ? dayDate(b.start).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : gran === 'week' ? `Week of ${dayToDate(b.start)}` : dayToDate(b.start);
+
+  let drag = null;
+  plot.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    plot.setPointerCapture(e.pointerId);
+    drag = { x: Math.max(ml, Math.min(ml + iw, svgX(e))) };
+    tip.hide();
+  });
+  plot.addEventListener('pointermove', (e) => {
+    const sx = Math.max(ml, Math.min(ml + iw, svgX(e)));
+    if (drag) {
+      const a = Math.min(drag.x, sx), b = Math.max(drag.x, sx);
+      brush.setAttribute('x', a); brush.setAttribute('width', b - a); brush.setAttribute('visibility', 'visible');
+      tip.show(`<h4>${dayToDate(Math.floor(toDay(a)))} to ${dayToDate(Math.floor(toDay(b)))}</h4><div class="row"><span>Release to zoom in</span></div>`, e.clientX - el.getBoundingClientRect().left, e.clientY - el.getBoundingClientRect().top);
+      return;
+    }
+    const i = binAt(bins, toDay(sx));
+    if (i < 0) return;
+    const b = bins[i];
+    cursor.setAttribute('x', x(b.start)); cursor.setAttribute('width', x(b.end) - x(b.start)); cursor.setAttribute('visibility', 'visible');
+    let priceRow = '';
+    if (priceOn) {
+      const pOpen = priceAt(b.start - 1) ?? priceAt(b.start), pClose = priceAt(b.end - 1);
+      if (pClose) {
+        const ch = pOpen ? (pClose / pOpen - 1) * 100 : null;
+        priceRow = `<div class="row"><span>BTC price at close</span><b>${usd(pClose)}</b></div>${ch !== null ? `<div class="row"><span>Price change in period</span><b>${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%</b></div>` : ''}`;
+        if (pScale) { marker.setAttribute('cx', x(Math.min(b.end, X1) - 0.5)); marker.setAttribute('cy', pScale.py(pClose)); marker.setAttribute('visibility', 'visible'); }
+      }
+    }
+    tip.show(`<h4>${fmtBin(b)}</h4>
+      ${b.v ? STACK.filter((k) => b.cats[k]).map((k) => `<div class="row"><span class="cat"><i style="background:${CAT[k].color}"></i>${CAT[k].label}</span><b>${btc(b.cats[k])}</b></div>`).join('') : '<div class="row"><span>No early coins moved</span></div>'}
+      ${b.v ? `<div class="row"><span>Total, ${nf0.format(b.n)} outputs</span><b>${btc(b.v)} BTC</b></div>` : ''}
+      ${b.p ? `<div class="row"><span style="color:${GOLD}">Patoshi outputs</span><b>${b.p}</b></div>` : ''}${priceRow}`,
     e.clientX - el.getBoundingClientRect().left, e.clientY - el.getBoundingClientRect().top);
   });
-  hit.addEventListener('pointerleave', () => { tip.hide(); cursor.setAttribute('visibility', 'hidden'); });
+  const finish = (e) => {
+    if (!drag) return;
+    const sx = Math.max(ml, Math.min(ml + iw, svgX(e)));
+    const a = Math.min(drag.x, sx), b = Math.max(drag.x, sx);
+    drag = null; brush.setAttribute('visibility', 'hidden'); tip.hide();
+    if (b - a < 6) return; // a click, not a drag
+    let d0 = Math.floor(toDay(a)), d1 = Math.ceil(toDay(b));
+    if (d1 - d0 < 7) { const c = (d0 + d1) / 2; d0 = Math.floor(c - 3.5); d1 = d0 + 7; }
+    zoomTimeline([Math.max(0, d0), Math.min(state.today + 1, d1)]);
+  };
+  plot.addEventListener('pointerup', finish);
+  plot.addEventListener('pointercancel', () => { drag = null; brush.setAttribute('visibility', 'hidden'); });
+  plot.addEventListener('pointerleave', () => { if (!drag) { tip.hide(); cursor.setAttribute('visibility', 'hidden'); marker.setAttribute('visibility', 'hidden'); } });
+  plot.addEventListener('dblclick', () => resetTimeline());
+
+  const total = bins.reduce((s, b) => s + b.v, 0), outs = bins.reduce((s, b) => s + b.n, 0);
+  $('#tlFoot').textContent = `${dayToDate(X0)} to ${dayToDate(Math.min(X1, state.today + 1) - 1)}, one bar per ${gran}: ${btc(total)} BTC from ${nf0.format(outs)} early outputs moved.` +
+    (priceOn ? ` Price: closing prices from mempool.space (weekly before 2015, daily or finer after)${pScale?.log ? ', log scale' : ''}, rescaled to the visible range.` : '') +
+    (TL.priceOn && !TL.price ? ' Loading price…' : '');
 }
-seg('.panel', 'range', (v) => { tlRange = v; renderTimeline(); });
+function zoomTimeline(range) {
+  TL.view = range;
+  document.querySelectorAll('.tl-controls [data-range]').forEach((b) => b.setAttribute('aria-checked', 'false'));
+  $('#tlReset').hidden = false;
+  renderTimeline();
+}
+function resetTimeline() {
+  TL.view = presetRange(TL.preset);
+  document.querySelectorAll('.tl-controls [data-range]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.range === TL.preset)));
+  $('#tlReset').hidden = true;
+  renderTimeline();
+}
+seg('.tl-controls', 'range', (v) => { TL.preset = v; resetTimeline(); });
+$('#tlReset').addEventListener('click', resetTimeline);
+$('#tlPrice').addEventListener('click', async () => {
+  TL.priceOn = !TL.priceOn;
+  $('#tlPrice').setAttribute('aria-pressed', String(TL.priceOn));
+  renderTimeline();
+  if (TL.priceOn && !TL.price) {
+    try { await loadPrice(); } catch { $('#tlFoot').textContent = 'The BTC price could not be loaded. Toggle it off and on to try again.'; return; }
+    renderTimeline();
+  }
+});
 
 function renderFlow() {
   const el = $('#flow');
@@ -833,7 +1018,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTi
 
 async function boot() {
   try {
-    await Promise.all([loadSummary(), loadGrid()]);
+    await Promise.all([loadSummary(), loadGrid(), loadTimeline()]);
   } catch (e) {
     $('#status').textContent = 'Could not reach the data API. Reload the page to try again.';
     throw e;
@@ -845,7 +1030,7 @@ async function boot() {
     await loadSummary().catch(() => {});
     if (state.summary.generated_at !== prev) {
       const atEnd = state.asOf >= state.today;
-      await loadGrid().catch(() => {});
+      await Promise.all([loadGrid(), loadTimeline()]).catch(() => {});
       if (atEnd) setTime(state.today);
       renderAll();
     } else renderStatus();

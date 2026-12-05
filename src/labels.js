@@ -25,6 +25,7 @@ const EXCHANGES = [
   'bitmarket', 'vaultoro', 'quadrigacx', 'coinfloor', 'bitonic', 'bl3p', 'kraken.com', 'bitstamp.net',
   'nicehash', 'changelly', 'shapeshift', 'abcc', 'lbank', 'coinex', 'bitz', 'zb.com', 'cobinhood',
   'liqui', 'cryptopia', 'bitkonan', 'fybsg', 'fyb-se', 'justcoin', 'btcbox', 'bitcoin.co.id',
+  'cavirtex', 'paymium', '796.com', 'mcxnow', 'bitcurex', 'bitcoin-central', 'mtgox', 'bitfloor', 'virwox',
 ];
 const MIXERS = ['coinjoin', 'wasabi', 'samourai', 'whirlpool', 'helix', 'bitcoinfog', 'bitmixer', 'mixer', 'chipmixer', 'joinmarket'];
 const POOLS = ['pool', 'slush', 'eligius', 'btcguild', 'deepbit', 'ghash', 'antpool', 'f2pool', 'viabtc', 'bitminter', '50btc', 'kano', 'btcc pool', 'ozcoin'];

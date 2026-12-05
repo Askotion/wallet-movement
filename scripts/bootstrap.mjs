@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 const OUT = process.argv[2] || 'data';
 const END_TS = Date.UTC(2011, 0, 1) / 1000; // first second of 2011
-const HOSTS = ['https://mempool.space/api', 'https://blockstream.info/api', 'https://mempool.emzy.de/api', 'https://mempool.ninja/api', 'https://mempool.bitcoin-21.org/api'];
+const HOSTS = ['https://mempool.space/api', 'https://blockstream.info/api', 'https://mempool.emzy.de/api', 'https://mempool.ninja/api'];
 const cooldown = new Map(); // host -> unix ms until which it is avoided
 mkdirSync(OUT, { recursive: true });
 const STATE_FILE = join(OUT, 'bootstrap-state.json');

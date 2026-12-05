@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 data/
 *.log
+src/static.gen.js

@@ -6,21 +6,32 @@ const UA = { 'user-agent': 'genesis-watch/0.1 (early bitcoin coin tracker)' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class Esplora {
-  constructor({ hosts = HOSTS, retries = 3 } = {}) {
+  constructor({ hosts = HOSTS, retries = 4 } = {}) {
     this.hosts = hosts;
     this.retries = retries;
     this.n = 0;
     this.requests = 0;
+    this.cool = new Map(); // host -> ms timestamp until which it is skipped (after 429/5xx)
+  }
+
+  pick() {
+    const t = Date.now();
+    for (let k = 0; k < this.hosts.length; k++) {
+      const h = this.hosts[(this.n++) % this.hosts.length];
+      if ((this.cool.get(h) || 0) < t) return h;
+    }
+    return this.hosts[0];
   }
 
   async raw(path, kind = 'json') {
     let lastErr;
     for (let attempt = 0; attempt < this.retries * this.hosts.length; attempt++) {
-      const base = this.hosts[(this.n++) % this.hosts.length];
+      const base = this.pick();
       this.requests++;
       try {
         const res = await fetch(base + path, { headers: UA });
         if (res.status === 404) return null;
+        if (res.status === 429 || res.status >= 500) this.cool.set(base, Date.now() + 30000);
         if (!res.ok) throw new Error(`HTTP ${res.status} ${base}${path}`);
         if (kind === 'json') return await res.json();
         if (kind === 'text') return (await res.text()).trim();

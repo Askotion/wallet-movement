@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS outputs (
   spend_time    INTEGER,
   checked_at    INTEGER NOT NULL DEFAULT 0  -- last outspend verification (unix)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS outputs_outpoint ON outputs(txid, vout);
+CREATE UNIQUE INDEX IF NOT EXISTS outputs_outpoint ON outputs(height, txid, vout);
+CREATE INDEX IF NOT EXISTS outputs_txid ON outputs(txid, vout);
 CREATE INDEX IF NOT EXISTS outputs_spend ON outputs(spend_txid);
 CREATE INDEX IF NOT EXISTS outputs_check ON outputs(spent, checked_at);
 

@@ -92,18 +92,27 @@
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="tlTitle">
+  <section class="panel tl-panel" aria-labelledby="tlTitle">
     <div class="panel-head">
       <div>
         <h2 id="tlTitle">When the coins woke up</h2>
-        <p class="hint" id="tlHint">BTC from early coinbase outputs moved per month, coloured by where the coins ended up.</p>
+        <p class="hint" id="tlHint">BTC from early coinbase outputs moved per period, coloured by where the coins ended up. Drag across the chart to zoom into a period.</p>
       </div>
-      <div class="seg" role="radiogroup" aria-label="Timeline range">
-        <button role="radio" aria-checked="true" data-range="late">2012 to today</button>
-        <button role="radio" aria-checked="false" data-range="all">Since 2009</button>
+      <div class="tl-controls">
+        <div class="seg" role="radiogroup" aria-label="Timeline range">
+          <button role="radio" aria-checked="false" data-range="all">Since 2009</button>
+          <button role="radio" aria-checked="true" data-range="late">2012 to today</button>
+          <button role="radio" aria-checked="false" data-range="recent">Last 2 years</button>
+        </div>
+        <button class="toggle" id="tlPrice" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5l4-4.5 3 2.5 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          BTC price
+        </button>
+        <button class="ghost" id="tlReset" hidden>Reset zoom</button>
       </div>
     </div>
-    <div class="chart" id="timeline"></div>
+    <div class="chart tl" id="timeline"></div>
+    <p class="tl-foot" id="tlFoot"></p>
   </section>
 
   <div class="two">
@@ -140,7 +149,7 @@
     <section class="panel method" aria-labelledby="methodTitle">
       <h2 id="methodTitle">How this works</h2>
       <p><strong>What is tracked.</strong> Every coinbase output from block 0 to the last block of 2010, roughly 100,000 rewards of 50&nbsp;BTC each. Most are pay-to-public-key outputs; the address shown is the P2PKH form of that key.</p>
-      <p><strong>Patoshi.</strong> Blocks are tagged with the Patoshi pattern when the least significant byte of the nonce falls in 0–9 or 19–58, Sergio Lerner's heuristic for blocks probably mined by Satoshi. It is a strong signal, not proof, and has some false positives.</p>
+      <p><strong>Patoshi.</strong> Following Sergio Lerner's analysis, a block is a candidate when the last byte of its nonce falls in 0–9 or 19–58. Because about a fifth of everyone else's blocks match that by chance, a candidate is only tagged Patoshi when its extranonce also sits on a continuous line that no other miner's blocks share. This conservative rule tags about 18,800 blocks. Published estimates are closer to 22,000, so the true Patoshi set is somewhat larger. It is strong evidence, not proof.</p>
       <p><strong>Detection.</strong> Every five minutes a Cloudflare Worker reads each new block in full and checks all inputs against the unspent early outputs, so a move shows up within minutes of being mined. A slower sweep re-verifies every unspent output every few days.</p>
       <p><strong>Destinations.</strong> The Worker follows the largest output for up to three transactions and looks each address up on WalletExplorer.com. Coins that stop in an unlabelled address count as parked; coins that keep moving without reaching a known entity count as unknown.</p>
       <p><strong>Risk score.</strong> Compares the last 24&nbsp;hours, 7 and 30 days with the trailing year: count and volume of moved outputs, bursts, any Patoshi movement, and the share heading to exchanges.</p>

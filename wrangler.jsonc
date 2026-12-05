@@ -2,14 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "genesis-watch",
   "main": "src/worker.js",
+  "build": { "command": "node scripts/embed.mjs" },
   "compatibility_date": "2026-11-01",
   "account_id": "85fc794deb473aa6d4cca545ce574a81",
   "workers_dev": true,
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
-  },
   "d1_databases": [
     { "binding": "DB", "database_name": "genesis-watch", "database_id": "ffa4994a-2af3-4f1a-bb05-2dfd74016b22" }
   ],

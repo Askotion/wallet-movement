@@ -3,6 +3,7 @@
 // Usage: node scripts/build-seed.mjs <dataDir> <lastScannedHeight>
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { categorize } from '../src/labels.js';
 
 const dir = process.argv[2] || 'data';
 const lastScanned = Number(process.argv[3] || 0);
@@ -10,7 +11,25 @@ const rows = JSON.parse(readFileSync(join(dir, 'coinbase.json'), 'utf8'));
 const traces = existsSync(join(dir, 'traces.json')) ? JSON.parse(readFileSync(join(dir, 'traces.json'), 'utf8')) : {};
 const labels = existsSync(join(dir, 'labels.json')) ? JSON.parse(readFileSync(join(dir, 'labels.json'), 'utf8')) : {};
 const out = join(dir, 'seed');
+// refined Patoshi classification (scripts/patoshi.py), if available
+if (existsSync(join(dir, 'patoshi.json'))) {
+  const P = new Set(JSON.parse(readFileSync(join(dir, 'patoshi.json'), 'utf8')));
+  for (const r of rows) r.patoshi = P.has(r.height) ? 1 : 0;
+}
 mkdirSync(out, { recursive: true });
+// BIP30 duplicates: blocks 91722 and 91812 share coinbase txids with 91880 and 91842.
+// The earlier outputs were overwritten and can never be spent.
+{
+  const seen = new Map();
+  for (const r of rows) {
+    const k = r.txid + ':' + r.vout;
+    if (seen.has(k)) Object.assign(seen.get(k), { spent: 0, spend_txid: null, spend_height: null, spend_time: null });
+    seen.set(k, r);
+  }
+}
+// re-apply the current category mapping to stored labels
+for (const t of Object.values(traces)) if (t.label && !t.label.includes('heuristic')) t.cat = categorize(t.label) ?? t.cat;
+for (const e of Object.values(labels)) if (e?.label) e.cat = categorize(e.label);
 
 const q = (v) => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const now = Math.floor(Date.now() / 1000);

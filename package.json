@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "bootstrap": "NODE_USE_ENV_PROXY=1 node scripts/bootstrap.mjs data",
+    "build": "node scripts/embed.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
