@@ -31,8 +31,13 @@ npm install
 npx wrangler d1 create genesis-watch        # put the id into wrangler.jsonc
 npx wrangler kv namespace create CACHE      # put the id into wrangler.jsonc
 npx wrangler d1 execute genesis-watch --remote --file schema.sql
-npm run bootstrap                           # writes data/coinbase.json (takes a while)
+npm run bootstrap                           # writes data/coinbase.json (about 30 min)
+node scripts/extranonce.mjs data && (cd data && python3 ../scripts/patoshi.py 0.5 10)   # refined Patoshi tags
+node scripts/trace-local.mjs data           # optional: pre-trace moves since 2012
 node scripts/build-seed.mjs data <current tip height>
-for f in data/seed/*.sql; do npx wrangler d1 execute genesis-watch --remote --file "$f"; done
-npx wrangler deploy
+node scripts/d1-load.mjs <account id> <database id> data/seed/*.sql
+npx wrangler deploy                         # runs scripts/embed.mjs first
+npx wrangler secret put ADMIN_KEY           # optional: enables POST-free /api/admin/run with header x-admin-key
 ```
+
+The front end is embedded into the Worker at build time (`src/static.gen.js`), so no Workers Assets upload is needed.
