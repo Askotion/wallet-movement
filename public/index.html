@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis Watch: what happened to the coins of 2009 and 2010</title>
+<meta name="description" content="Tracks every coinbase output mined in Bitcoin's first two years: which ones are still dormant, which moved, when, and where to.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230a1226'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e3b55b'/%3E%3Ccircle cx='9' cy='11' r='1.5' fill='%23aebbd6'/%3E%3Ccircle cx='23' cy='21' r='1.5' fill='%23eb6263'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#sky">Skip to the coin map</a>
+
+<header class="masthead">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.2" fill="var(--gold)"/><circle cx="16" cy="16" r="9" fill="none" stroke="var(--line-strong)"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--line)"/><circle cx="25" cy="16" r="1.6" fill="var(--c-exchange)"/><circle cx="7" cy="9" r="1.3" fill="var(--star)"/></svg>
+    <span>Genesis Watch</span>
+  </div>
+  <p class="status" id="status" aria-live="polite">Loading chain data…</p>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="headline">
+    <div class="hero-text">
+      <h1 id="headline"><span class="ph">Counting the coins of 2009 and 2010…</span></h1>
+      <p class="lede" id="lede"></p>
+      <div class="dormant-bar" id="dormantBar" aria-hidden="true"></div>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <aside class="risk" id="risk" aria-labelledby="riskTitle">
+      <h2 id="riskTitle">Awakening risk</h2>
+      <div class="gauge" id="gauge"></div>
+      <p class="risk-level" id="riskLevel"></p>
+      <ul class="risk-parts" id="riskParts"></ul>
+      <div class="risk-spark">
+        <svg id="riskSpark" role="img" aria-label="Weekly early-coin movements over the last 52 weeks"></svg>
+        <span>Outputs moved per week, last 52 weeks</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="observatory" aria-labelledby="skyTitle">
+    <div class="obs-head">
+      <div>
+        <h2 id="skyTitle">The sky of early coins</h2>
+        <p class="hint">Each point is one coinbase output, the 50&nbsp;BTC reward of a single block. Genesis sits at the centre; the spiral winds outward to the last block of 2010. Scroll to zoom, drag to pan, click a point for its story.</p>
+      </div>
+      <div class="controls" role="toolbar" aria-label="Map controls">
+        <div class="seg" role="radiogroup" aria-label="Layout">
+          <button role="radio" aria-checked="true" data-layout="galaxy">Spiral</button>
+          <button role="radio" aria-checked="false" data-layout="calendar">Calendar</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Show">
+          <button role="radio" aria-checked="true" data-filter="all">All</button>
+          <button role="radio" aria-checked="false" data-filter="patoshi">Patoshi</button>
+          <button role="radio" aria-checked="false" data-filter="dormant">Never moved</button>
+          <button role="radio" aria-checked="false" data-filter="moved">Moved</button>
+        </div>
+        <button class="ghost" id="resetView">Reset view</button>
+      </div>
+    </div>
+
+    <div class="sky-wrap">
+      <div class="sky" id="skyBox">
+        <canvas id="sky" tabindex="0" aria-label="Map of all coinbase outputs from 2009 and 2010. Use the detail list on the right for an accessible view."></canvas>
+        <div class="asof" id="asof" aria-live="polite"></div>
+        <div class="tooltip" id="tip" role="status" hidden></div>
+        <ul class="legend" id="legend" aria-label="Legend: click to isolate a category"></ul>
+      </div>
+      <aside class="side" id="side">
+        <div class="side-tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="feed">Latest awakenings</button>
+          <button role="tab" aria-selected="false" data-tab="detail">Selected block</button>
+        </div>
+        <div class="side-body" id="feed" role="tabpanel"></div>
+        <div class="side-body" id="detail" role="tabpanel" hidden>
+          <p class="empty">Click any point on the map to see when the block was mined, whether its coins moved, and where they went.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="scrubber">
+      <button class="play" id="play" aria-label="Replay history from 2009 to today">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+      </button>
+      <label for="time" class="sr">Show the state of all coins as of a date</label>
+      <input type="range" id="time" min="0" max="100" value="100">
+      <output id="timeOut" for="time"></output>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="tlTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="tlTitle">When the coins woke up</h2>
+        <p class="hint" id="tlHint">BTC from early coinbase outputs moved per month, coloured by where the coins ended up.</p>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Timeline range">
+        <button role="radio" aria-checked="true" data-range="late">2012 to today</button>
+        <button role="radio" aria-checked="false" data-range="all">Since 2009</button>
+      </div>
+    </div>
+    <div class="chart" id="timeline"></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="flowTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="flowTitle">Where it all went</h2>
+          <p class="hint">BTC by origin, by the period it moved in, and by final destination.</p>
+        </div>
+      </div>
+      <div class="chart" id="flow"></div>
+    </section>
+    <section class="panel" aria-labelledby="destTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="destTitle">Known destinations</h2>
+          <p class="hint">Named wallets that received early coins, within three hops of the first spend.</p>
+        </div>
+      </div>
+      <div id="dests"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="dormTitle">
+      <div class="panel-head">
+        <div>
+          <h2 id="dormTitle">How long they slept</h2>
+          <p class="hint">Years between mining and first move, for every output that moved.</p>
+        </div>
+      </div>
+      <div class="chart" id="dormancy"></div>
+    </section>
+    <section class="panel method" aria-labelledby="methodTitle">
+      <h2 id="methodTitle">How this works</h2>
+      <p><strong>What is tracked.</strong> Every coinbase output from block 0 to the last block of 2010, roughly 100,000 rewards of 50&nbsp;BTC each. Most are pay-to-public-key outputs; the address shown is the P2PKH form of that key.</p>
+      <p><strong>Patoshi.</strong> Blocks are tagged with the Patoshi pattern when the least significant byte of the nonce falls in 0–9 or 19–58, Sergio Lerner's heuristic for blocks probably mined by Satoshi. It is a strong signal, not proof, and has some false positives.</p>
+      <p><strong>Detection.</strong> Every five minutes a Cloudflare Worker reads each new block in full and checks all inputs against the unspent early outputs, so a move shows up within minutes of being mined. A slower sweep re-verifies every unspent output every few days.</p>
+      <p><strong>Destinations.</strong> The Worker follows the largest output for up to three transactions and looks each address up on WalletExplorer.com. Coins that stop in an unlabelled address count as parked; coins that keep moving without reaching a known entity count as unknown.</p>
+      <p><strong>Risk score.</strong> Compares the last 24&nbsp;hours, 7 and 30 days with the trailing year: count and volume of moved outputs, bursts, any Patoshi movement, and the share heading to exchanges.</p>
+      <p class="src">Data: mempool.space and Blockstream Esplora APIs, WalletExplorer.com labels. Nothing here is financial advice.</p>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

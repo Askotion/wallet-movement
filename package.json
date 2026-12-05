@@ -1,0 +1,14 @@
+{
+  "name": "genesis-watch",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "bootstrap": "NODE_USE_ENV_PROXY=1 node scripts/bootstrap.mjs data",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
