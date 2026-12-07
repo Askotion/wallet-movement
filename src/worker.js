@@ -330,6 +330,13 @@ async function handleApi(req, env, ctx) {
   return json({ error: 'not found' }, { status: 404 });
 }
 
+const binCache = new Map();
+function decodeB64(b64) {
+  let buf = binCache.get(b64);
+  if (!buf) { buf = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); binCache.set(b64, buf); }
+  return buf;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -338,8 +345,12 @@ export default {
       catch (e) { return json({ error: e.message }, { status: 500 }); }
     }
     const file = STATIC[url.pathname === '/' ? '/index.html' : url.pathname] || STATIC['/index.html'];
-    if (req.headers.get('if-none-match') === file.etag) return new Response(null, { status: 304 });
-    return new Response(file.body, { headers: { 'content-type': file.type, etag: file.etag, 'cache-control': 'public, max-age=300' } });
+    // Link previews need absolute URLs; fill in whichever domain served the page.
+    const isHtml = file === STATIC['/index.html'];
+    const etag = isHtml ? `${file.etag}-${url.host}` : file.etag;
+    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304 });
+    const body = file.b64 ? decodeB64(file.b64) : isHtml ? file.body.replaceAll('__ORIGIN__', url.origin) : file.body;
+    return new Response(body, { headers: { 'content-type': file.type, etag, 'cache-control': file.b64 ? 'public, max-age=86400' : 'public, max-age=300' } });
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runCron(env));
