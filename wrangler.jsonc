@@ -6,6 +6,10 @@
   "compatibility_date": "2026-11-01",
   "account_id": "85fc794deb473aa6d4cca545ce574a81",
   "workers_dev": true,
+  "routes": [
+    { "pattern": "hassatoshimoved.com", "custom_domain": true },
+    { "pattern": "www.hassatoshimoved.com", "custom_domain": true }
+  ],
   "vars": { "CANONICAL_ORIGIN": "https://hassatoshimoved.com" },
   "d1_databases": [
     { "binding": "DB", "database_name": "genesis-watch", "database_id": "ffa4994a-2af3-4f1a-bb05-2dfd74016b22" }

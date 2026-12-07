@@ -347,14 +347,14 @@ async function renderPage(env, origin, req) {
   if (s && s.totals) {
     const a = satoshiAnswer(s), h = heroText(s);
     html = html
-      .replace('__DESCRIPTION__', escAttr(a.description))
+      .replaceAll('__DESCRIPTION__', escAttr(a.description))
       .replace('<!--ssr:verdict-->', a.verdict).replace('__VERDICT_STATE__', a.state)
       .replace('<!--ssr:sub-->', a.sub).replace('<!--ssr:last-->', a.lastHtml)
       .replace('<!--ssr:headline-->', h.headline).replace('<!--ssr:lede-->', h.lede)
       .replace('<!--ssr:faq-->', faqHtml(satoshiFaq(s)))
       .replace('<!--ssr:jsonld-->', `<script type="application/ld+json">${jsonLd(s, origin)}</script>`);
   } else {
-    html = html.replace('__DESCRIPTION__', 'Has Satoshi Nakamoto moved any bitcoin? A live tracker of every coin mined in 2009 and 2010, including the blocks attributed to Satoshi.')
+    html = html.replaceAll('__DESCRIPTION__', 'Has Satoshi Nakamoto moved any bitcoin? A live tracker of every coin mined in 2009 and 2010, including the blocks attributed to Satoshi.')
       .replace('__VERDICT_STATE__', 'loading');
   }
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', etag, 'cache-control': 'public, max-age=60' } });
@@ -377,7 +377,8 @@ export default {
     }
     // One home for search engines: send the workers.dev host to the custom domain.
     const canonical = env.CANONICAL_ORIGIN || url.origin;
-    if (url.origin !== canonical && url.hostname.endsWith('.workers.dev')) {
+    // www and workers.dev both answer with a permanent redirect to the apex domain
+    if (url.origin !== canonical && (url.hostname.endsWith('.workers.dev') || url.hostname.startsWith('www.'))) {
       return Response.redirect(canonical + url.pathname + url.search, 301);
     }
     if (url.pathname === '/robots.txt') {
