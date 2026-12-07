@@ -231,7 +231,8 @@ const sky = (() => {
   function reset() {
     const L = layouts[state.layout];
     if (state.layout === 'galaxy') {
-      const avail = Math.min(W, H - 110); cam.k = avail / (L.bounds * 2.1); cam.x = 0; cam.y = 22 / cam.k;
+      const overlay = getComputedStyle($('#legend')).position === 'absolute';
+      const avail = Math.min(W, H - (overlay ? 110 : 56)); cam.k = avail / (L.bounds * 2.1); cam.x = 0; cam.y = 22 / cam.k;
     } else {
       cam.k = Math.min((W - 60) / L.w, (H - 200) / L.h); cam.x = L.w / 2; cam.y = -(H / 2 - 120) / cam.k;
     }
@@ -240,7 +241,7 @@ const sky = (() => {
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = box.clientWidth; H = box.clientHeight;
+    W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     if (pos) draw();
   }
@@ -469,13 +470,14 @@ const sky = (() => {
       if (drag && !moved) {
         const i = pick(e.offsetX, e.offsetY);
         if (i >= 0) select(i);
+        if (e.pointerType !== 'mouse') { state.hover = i; tooltip(i, e.offsetX, e.offsetY); draw(); }
       }
       drag = null;
     }
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('pointerleave', () => { state.hover = -1; $('#tip').hidden = true; draw(); });
+  canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; state.hover = -1; $('#tip').hidden = true; draw(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const [wx, wy] = toWorld(e.offsetX, e.offsetY);
@@ -493,7 +495,7 @@ const sky = (() => {
     else return;
     e.preventDefault(); draw();
   });
-  new ResizeObserver(resize).observe(box);
+  new ResizeObserver(resize).observe(canvas);
 
   return {
     build() { buildLayouts(); resize(); setLayout(state.layout); },
@@ -732,8 +734,9 @@ function renderTimeline() {
   }
   const narrow = el.clientWidth < 700;
   const priceOn = TL.priceOn && TL.price;
-  const W = Math.max(620, el.clientWidth - 36), H = narrow ? 340 : 470;
-  const ml = 58, mr = priceOn ? 66 : 14, mt = 28, mb = 30;
+  const cs = getComputedStyle(el);
+  const W = Math.max(280, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), H = narrow ? 320 : 470;
+  const ml = narrow ? 42 : 58, mr = priceOn ? (narrow ? 50 : 66) : (narrow ? 6 : 14), mt = 28, mb = 30;
   const iw = W - ml - mr, ih = H - mt - mb;
   const x = (d) => ml + ((d - X0) / (X1 - X0)) * iw;
   const max = niceMax(Math.max(1e8, ...bins.map((b) => b.v)) / 1e8);
@@ -746,7 +749,7 @@ function renderTimeline() {
     svg.appendChild(svgEl('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: t ? '#16233f' : '#34466b' }));
     const tx = svgEl('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end' }); tx.textContent = nf0.format(v); svg.appendChild(tx);
   }
-  const yl = svgEl('text', { x: ml - 8, y: 11, 'text-anchor': 'end' }); yl.textContent = 'BTC moved'; svg.appendChild(yl);
+  const yl = svgEl('text', { x: 0, y: 11, 'text-anchor': 'start' }); yl.textContent = 'BTC moved'; svg.appendChild(yl);
   // x ticks
   const span = X1 - X0;
   const ticks = [];
@@ -763,8 +766,11 @@ function renderTimeline() {
     const every = span > 21 ? 7 : span > 10 ? 2 : 1;
     for (let d = X0; d < X1; d++) if ((d - X0) % every === 0) ticks.push([d, dayDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })]);
   }
+  let lastTick = -Infinity;
   for (const [d, label] of ticks) {
     const xx = x(d);
+    if (xx - lastTick < (narrow ? 40 : 34)) continue; // keep labels from colliding
+    lastTick = xx;
     svg.appendChild(svgEl('line', { x1: xx, x2: xx, y1: mt + ih, y2: mt + ih + 5, stroke: '#34466b' }));
     const t = svgEl('text', { x: xx + 3, y: H - 10 }); t.textContent = label; svg.appendChild(t);
   }
@@ -837,7 +843,7 @@ function renderTimeline() {
     drag = { x: Math.max(ml, Math.min(ml + iw, svgX(e))) };
     tip.hide();
   });
-  plot.addEventListener('pointermove', (e) => {
+  const hoverAt = (e) => {
     const sx = Math.max(ml, Math.min(ml + iw, svgX(e)));
     if (drag) {
       const a = Math.min(drag.x, sx), b = Math.max(drag.x, sx);
@@ -863,20 +869,21 @@ function renderTimeline() {
       ${b.v ? `<div class="row"><span>Total, ${nf0.format(b.n)} outputs</span><b>${btc(b.v)} BTC</b></div>` : ''}
       ${b.p ? `<div class="row"><span style="color:${GOLD}">Patoshi outputs</span><b>${b.p}</b></div>` : ''}${priceRow}`,
     e.clientX - el.getBoundingClientRect().left, e.clientY - el.getBoundingClientRect().top);
-  });
+  };
+  plot.addEventListener('pointermove', hoverAt);
   const finish = (e) => {
     if (!drag) return;
     const sx = Math.max(ml, Math.min(ml + iw, svgX(e)));
     const a = Math.min(drag.x, sx), b = Math.max(drag.x, sx);
     drag = null; brush.setAttribute('visibility', 'hidden'); tip.hide();
-    if (b - a < 6) return; // a click, not a drag
+    if (b - a < 6) { hoverAt(e); return; } // a tap or click, not a drag: show the period
     let d0 = Math.floor(toDay(a)), d1 = Math.ceil(toDay(b));
     if (d1 - d0 < 7) { const c = (d0 + d1) / 2; d0 = Math.floor(c - 3.5); d1 = d0 + 7; }
     zoomTimeline([Math.max(0, d0), Math.min(state.today + 1, d1)]);
   };
   plot.addEventListener('pointerup', finish);
   plot.addEventListener('pointercancel', () => { drag = null; brush.setAttribute('visibility', 'hidden'); });
-  plot.addEventListener('pointerleave', () => { if (!drag) { tip.hide(); cursor.setAttribute('visibility', 'hidden'); marker.setAttribute('visibility', 'hidden'); } });
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; if (!drag) { tip.hide(); cursor.setAttribute('visibility', 'hidden'); marker.setAttribute('visibility', 'hidden'); } });
   plot.addEventListener('dblclick', () => resetTimeline());
 
   const total = bins.reduce((s, b) => s + b.v, 0), outs = bins.reduce((s, b) => s + b.n, 0);
@@ -969,8 +976,8 @@ function renderDests() {
   const d = state.summary.destinations;
   if (!d.length) { $('#dests').innerHTML = '<p class="empty">No labelled destination yet. Traces run every five minutes, newest moves first, so named wallets appear here as the queue clears.</p>'; return; }
   const max = Math.max(...d.map((r) => r.v));
-  $('#dests').innerHTML = `<table class="dest"><thead><tr><th>Wallet</th><th class="r">BTC</th><th class="r">Outputs</th><th class="r">Last</th><th class="barcell"><span class="sr">Share</span></th></tr></thead><tbody>
-    ${d.map((r) => `<tr><td>${catChip(r.cat).replace(esc(CAT[r.cat]?.label || r.cat), esc(r.label))}</td><td class="r">${btc(r.v)}</td><td class="r">${nf0.format(r.n)}</td><td class="r">${new Date(r.last * 1000).getUTCFullYear()}</td><td class="barcell"><span style="width:${Math.max(2, (r.v / max) * 100)}%;background:${CAT[r.cat]?.color || STAR}"></span></td></tr>`).join('')}
+  $('#dests').innerHTML = `<table class="dest"><thead><tr><th>Wallet</th><th class="r">BTC</th><th class="r">Outputs</th><th class="r opt">Last</th><th class="barcell opt"><span class="sr">Share</span></th></tr></thead><tbody>
+    ${d.map((r) => `<tr><td>${catChip(r.cat).replace(esc(CAT[r.cat]?.label || r.cat), esc(r.label))}</td><td class="r">${btc(r.v)}</td><td class="r">${nf0.format(r.n)}</td><td class="r opt">${new Date(r.last * 1000).getUTCFullYear()}</td><td class="barcell opt"><span style="width:${Math.max(2, (r.v / max) * 100)}%;background:${CAT[r.cat]?.color || STAR}"></span></td></tr>`).join('')}
   </tbody></table>`;
 }
 
@@ -979,7 +986,8 @@ function renderDormancy() {
   const rows = state.summary.dormancy;
   const maxY = Math.max(...rows.map((r) => r.yrs), 17);
   const data = Array.from({ length: maxY + 1 }, (_, i) => rows.find((r) => r.yrs === i) || { yrs: i, n: 0, v: 0 });
-  const W = Math.max(480, el.clientWidth), H = 260, ml = 56, mr = 8, mt = 8, mb = 30;
+  const narrow = el.clientWidth < 520;
+  const W = Math.max(280, el.clientWidth), H = narrow ? 220 : 260, ml = 56, mr = 8, mt = 8, mb = 30;
   const iw = W - ml - mr, ih = H - mt - mb;
   // log scale would hide the story, linear with a note on the first bar
   const max = niceMax(Math.max(...data.slice(1).map((d) => d.v)) / 1e8 * 1.1);
@@ -997,7 +1005,7 @@ function renderDormancy() {
     const clipped = b > max;
     const r = svgEl('rect', { x, y: y(b), width: bw - 4, height: Math.max(d.v ? 2 : 0, mt + ih - y(b)), fill: i >= 10 ? GOLD : STAR, 'fill-opacity': i >= 10 ? 0.9 : 0.75, rx: 2 });
     svg.appendChild(r);
-    if (clipped) { const t = svgEl('text', { x: x + (bw - 4) / 2, y: mt + 12, 'text-anchor': 'middle', class: 'lbl-strong' }); t.textContent = `${btc(d.v)} ↑`; svg.appendChild(t); }
+    if (clipped) { const t = svgEl('text', { x: x + bw + 2, y: mt + 12, 'text-anchor': 'start', class: 'lbl-strong' }); t.textContent = `${btc(d.v)} ↑`; svg.appendChild(t); }
     const lx = svgEl('text', { x: x + (bw - 4) / 2, y: H - 12, 'text-anchor': 'middle' }); lx.textContent = d.yrs; svg.appendChild(lx);
     const hit = svgEl('rect', { x: ml + i * bw, y: mt, width: bw, height: ih, fill: 'transparent' });
     hit.addEventListener('pointermove', (e) => { const rr = el.getBoundingClientRect(); tip.show(`<h4>Slept ${d.yrs}–${d.yrs + 1} years</h4><div class="row"><span>Outputs</span><b>${nf0.format(d.n)}</b></div><div class="row"><span>BTC</span><b>${btc(d.v)}</b></div>`, e.clientX - rr.left, e.clientY - rr.top); });
@@ -1007,6 +1015,13 @@ function renderDormancy() {
   const xl = svgEl('text', { x: W - mr, y: H, 'text-anchor': 'end' }); xl.textContent = 'Years between mining and first move'; svg.appendChild(xl);
   el.innerHTML = ''; el.appendChild(svg); chartTip(el);
 }
+
+// touch: a tap outside a chart or the map closes any open tooltip
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || e.target.closest('.chart, .sky')) return;
+  document.querySelectorAll('.ctip').forEach((t) => { t.hidden = true; });
+  $('#tip').hidden = true;
+});
 
 // ====================================================================== boot
 function renderAll() {

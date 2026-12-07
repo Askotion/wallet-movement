@@ -180,6 +180,9 @@ h2 { font: 400 var(--step-2)/1.2 var(--serif); margin: 0 0 4px; }
 /* ------------------------------------------------------------------ panels */
 .panel { margin-top: clamp(40px, 6vw, 72px); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 56px); }
+/* grid children must be allowed to shrink below their content, or wide charts push the page sideways */
+.hero > *, .two > *, .sky-wrap > * { min-width: 0; }
+.swipe-hint { display: none; }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .axis text, .chart text { fill: var(--text-3); font: 400 11px var(--sans); }
@@ -211,22 +214,9 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
   .side { border-left: 0; border-top: 1px solid var(--line); height: 460px; }
   .two { grid-template-columns: 1fr; }
 }
-@media (max-width: 640px) {
-  .sky { height: 70vh; min-height: 380px; }
-  .status { display: none; }
-  .scrubber output { min-width: 90px; }
-}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
-@media (max-width: 700px) {
-  .chart { overflow-x: auto; }
-  .chart svg { min-width: 620px; }
-  .legend button { font-size: 0.7rem; padding: 3px 8px 3px 7px; }
-  .asof { font-size: var(--step-0); }
-  .asof b { font-size: var(--step-1); }
-}
-
 /* ------------------------------------------------------------- timeline */
 .tl-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .toggle { display: inline-flex; align-items: center; gap: 7px; background: var(--sky-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 11px; color: var(--text-2); cursor: pointer; font-size: var(--step--1); }
@@ -242,3 +232,45 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
 .tl .axis-r text { fill: var(--text-2); }
 .tl-foot { color: var(--text-3); font-size: 0.78rem; margin: 8px 2px 0; min-height: 1.2em; }
 .chart-legend .line-key { width: 16px; height: 2px; border-radius: 1px; background: #f2f5fb; }
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 700px) {
+  main { padding: 0 14px 56px; }
+  .masthead { flex-wrap: wrap; gap: 4px 12px; padding: 16px 14px 0; }
+  .status { width: 100%; text-align: left; font-size: 0.75rem; }
+  .hero { padding: 22px 0 30px; gap: 28px; }
+  h1 { font-size: 2.05rem; margin-bottom: 14px; }
+  .lede { font-size: 1.02rem; margin-bottom: 22px; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+  .facts dd { font-size: 1.3rem; }
+  .facts dt { font-size: 0.75rem; }
+  .risk { padding: 16px 16px 14px; }
+  h2 { font-size: 1.35rem; }
+
+  /* sky: canvas on top, legend as a row of chips underneath instead of over the stars */
+  .obs-head, .panel-head { margin-bottom: 12px; }
+  .controls, .tl-controls { width: 100%; gap: 8px; }
+  .seg button { padding: 6px 10px; }
+  .sky { height: auto; min-height: 0; }
+  .sky canvas { position: relative; inset: auto; display: block; height: min(64vh, 440px); }
+  .legend { position: static; padding: 10px 10px 12px; gap: 6px; border-top: 1px solid var(--line); }
+  .legend button { font-size: 0.72rem; padding: 4px 9px 4px 8px; }
+  .asof { left: 12px; top: 10px; font-size: 0.85rem; }
+  .asof b { font-size: 1.1rem; }
+  .tooltip { min-width: 0; max-width: calc(100% - 16px); }
+  .side { height: 420px; }
+  .scrubber { gap: 10px; }
+  .scrubber output { min-width: 84px; font-size: 1rem; }
+
+  /* charts render at real phone width; only the flow diagram scrolls sideways */
+  .tl-panel .chart { padding: 12px 10px 6px; border-radius: 14px; }
+  .chart-legend { gap: 4px 12px; font-size: 0.75rem; }
+  #flow { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #flow svg { min-width: 560px; }
+  .swipe-hint { display: block; margin-top: 6px; color: var(--text-3); font-size: 0.75rem; }
+  .ctip { max-width: calc(100% - 8px); min-width: 0; }
+
+  table.dest .opt { display: none; }
+  table.dest td, table.dest th { padding: 8px 6px; }
+  table.dest td:first-child { overflow-wrap: anywhere; }
+}
