@@ -72,7 +72,11 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 80px
   padding: clamp(24px, 5vw, 64px) 0 clamp(28px, 4vw, 48px);
 }
 /* the question the domain asks, answered live */
-.answer { margin-bottom: clamp(36px, 5vw, 64px); }
+.answer { padding-top: clamp(4px, 2vw, 24px); }
+/* the 2009/2010 numbers: full width under the answer */
+.summary { border-top: 1px solid var(--line); padding: clamp(28px, 4vw, 44px) 0 clamp(36px, 5vw, 56px); }
+.summary-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px clamp(24px, 5vw, 72px); align-items: end; margin-bottom: 26px; }
+.summary-head .hero-h, .summary-head .lede { margin: 0; }
 .answer h1 { font: 300 var(--step-3)/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; color: var(--text-2); }
 .verdict {
   font: 400 clamp(4.2rem, 2.5rem + 8vw, 9rem)/0.95 var(--serif); letter-spacing: -0.03em;
@@ -102,10 +106,10 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 80px
 .lede { font: 300 var(--step-1)/1.6 var(--serif); color: var(--text-2); max-width: 60ch; margin: 0 0 28px; }
 .lede strong { color: var(--text); font-weight: 400; }
 
-.dormant-bar { display: flex; height: 10px; gap: 2px; border-radius: 5px; overflow: hidden; margin-bottom: 18px; max-width: 760px; }
+.dormant-bar { display: flex; height: 10px; gap: 2px; border-radius: 5px; overflow: hidden; margin-bottom: 22px; }
 .dormant-bar > span { display: block; height: 100%; min-width: 2px; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 18px 28px; margin: 0; max-width: 760px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 28px; margin: 0; }
 .facts div { border-left: 2px solid var(--line-strong); padding-left: 12px; }
 .facts dt { color: var(--text-2); font-size: var(--step--1); }
 .facts dd, .risk-parts b, table.dest td.r, .feed .amt, .scrubber output, .asof b, .tooltip .row span:last-child, .ctip .row b { font-variant-numeric: tabular-nums; }
@@ -231,6 +235,7 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
 
 @media (max-width: 1100px) {
   .hero { grid-template-columns: 1fr; }
+  .summary-head { grid-template-columns: 1fr; align-items: start; }
   .sky-wrap { grid-template-columns: 1fr; }
   .side { border-left: 0; border-top: 1px solid var(--line); height: 460px; }
   .two { grid-template-columns: 1fr; }

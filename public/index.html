@@ -43,17 +43,11 @@
 
 <main>
   <section class="hero" aria-labelledby="question">
-    <div class="hero-text">
-      <div class="answer">
-        <h1 id="question">Has Satoshi moved?</h1>
-        <p class="verdict" id="verdict" data-state="__VERDICT_STATE__"><!--ssr:verdict--></p>
-        <p class="verdict-sub" id="verdictSub"><!--ssr:sub--></p>
-        <p class="verdict-last" id="verdictLast"><!--ssr:last--></p>
-      </div>
-      <h2 class="hero-h" id="headline"><!--ssr:headline--></h2>
-      <p class="lede" id="lede"><!--ssr:lede--></p>
-      <div class="dormant-bar" id="dormantBar" aria-hidden="true"></div>
-      <dl class="facts" id="facts"></dl>
+    <div class="answer">
+      <h1 id="question">Has Satoshi moved?</h1>
+      <p class="verdict" id="verdict" data-state="__VERDICT_STATE__"><!--ssr:verdict--></p>
+      <p class="verdict-sub" id="verdictSub"><!--ssr:sub--></p>
+      <p class="verdict-last" id="verdictLast"><!--ssr:last--></p>
     </div>
     <aside class="risk" id="risk" aria-labelledby="riskTitle">
       <h2 id="riskTitle">Awakening risk</h2>
@@ -65,6 +59,15 @@
         <span>Outputs moved per week, last 52 weeks</span>
       </div>
     </aside>
+  </section>
+
+  <section class="summary" aria-labelledby="headline">
+    <div class="summary-head">
+      <h2 class="hero-h" id="headline"><!--ssr:headline--></h2>
+      <p class="lede" id="lede"><!--ssr:lede--></p>
+    </div>
+    <div class="dormant-bar" id="dormantBar" aria-hidden="true"></div>
+    <dl class="facts" id="facts"></dl>
   </section>
 
   <section class="observatory" aria-labelledby="skyTitle">
