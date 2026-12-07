@@ -1,4 +1,5 @@
-// Genesis Watch front end: canvas sky map + SVG charts. No dependencies.
+// hassatoshimoved.com front end: canvas sky map + SVG charts. No dependencies.
+import { satoshiAnswer, heroText, satoshiFaq, faqHtml } from "./satoshi.js";
 
 const GENESIS = Date.UTC(2009, 0, 3) / 1000;
 const DAY = 86400;
@@ -82,9 +83,14 @@ function renderStatus() {
 
 function renderHero() {
   const t = state.summary.totals;
-  const dormPct = pct(t.dv, t.v);
-  $('#headline').innerHTML = `<span class="num">${btc(t.dv)}&nbsp;BTC</span> mined in 2009 and 2010 have never moved.`;
-  $('#lede').innerHTML = `That is ${fmtPct(dormPct)} of the ${btc(t.v)} BTC created in Bitcoin's first two years, sitting in ${nf0.format(t.dn)} untouched block rewards. Of the coins carrying the Patoshi pattern, attributed to Satoshi, <strong>${fmtPct(pct(t.pdv, t.pv))} are still where they were mined</strong>.`;
+  const h = heroText(state.summary);
+  $('#headline').innerHTML = h.headline;
+  $('#lede').innerHTML = h.lede;
+  const a = satoshiAnswer(state.summary);
+  $('#verdict').textContent = a.verdict; $('#verdict').dataset.state = a.state;
+  $('#verdictSub').textContent = a.sub;
+  $('#verdictLast').innerHTML = a.lastHtml;
+  $('#faq').innerHTML = faqHtml(satoshiFaq(state.summary));
   // dormant bar: patoshi dormant | other dormant | moved by category
   const cats = Object.fromEntries(state.summary.categories.map((c) => [c.cat, c]));
   const parts = [

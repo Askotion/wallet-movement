@@ -71,13 +71,34 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 80px
   gap: clamp(24px, 4vw, 64px); align-items: start;
   padding: clamp(24px, 5vw, 64px) 0 clamp(28px, 4vw, 48px);
 }
-h1 {
-  font: 300 var(--step-4)/1.08 var(--serif);
-  letter-spacing: -0.015em; margin: 0 0 18px; max-width: 22ch;
+/* the question the domain asks, answered live */
+.answer { margin-bottom: clamp(36px, 5vw, 64px); }
+.answer h1 { font: 300 var(--step-3)/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; color: var(--text-2); }
+.verdict {
+  font: 400 clamp(4.2rem, 2.5rem + 8vw, 9rem)/0.95 var(--serif); letter-spacing: -0.03em;
+  margin: 6px 0 18px; color: var(--gold);
+}
+.verdict[data-state="yes"] { color: var(--s-critical); }
+.verdict[data-state="loading"] { color: var(--text-3); }
+.verdict-sub { font: 300 var(--step-2)/1.45 var(--serif); margin: 0 0 14px; max-width: 46ch; text-wrap: pretty; }
+.verdict-last { color: var(--text-2); max-width: 70ch; margin: 0; padding-left: 12px; border-left: 2px solid var(--gold); }
+.verdict-last b { color: var(--text); font-weight: 500; }
+.verdict-last:empty { display: none; }
+.hero-h {
+  font: 300 var(--step-3)/1.12 var(--serif);
+  letter-spacing: -0.01em; margin: 0 0 18px; max-width: 24ch;
   text-wrap: balance;
 }
-h1 .num { font-weight: 400; }
-h1 .ph { color: var(--text-3); }
+.hero-h .num { font-weight: 400; }
+.brand .tld { color: var(--text-3); }
+
+/* faq */
+.faq h2 { margin-bottom: 18px; }
+.faq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 22px 40px; }
+.qa h3 { font: 500 var(--step-1)/1.35 var(--serif); margin: 0 0 6px; }
+.qa p { margin: 0; color: var(--text-2); max-width: 68ch; }
+.foot { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 48px; color: var(--text-3); font-size: var(--step--1); }
+.foot b { color: var(--text-2); font-weight: 500; }
 .lede { font: 300 var(--step-1)/1.6 var(--serif); color: var(--text-2); max-width: 60ch; margin: 0 0 28px; }
 .lede strong { color: var(--text); font-weight: 400; }
 
@@ -239,7 +260,9 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
   .masthead { flex-wrap: wrap; gap: 4px 12px; padding: 16px 14px 0; }
   .status { width: 100%; text-align: left; font-size: 0.75rem; }
   .hero { padding: 22px 0 30px; gap: 28px; }
-  h1 { font-size: 2.05rem; margin-bottom: 14px; }
+  .hero-h { font-size: 1.7rem; margin-bottom: 14px; }
+  .answer h1 { font-size: 1.6rem; }
+  .verdict-sub { font-size: 1.2rem; }
   .lede { font-size: 1.02rem; margin-bottom: 22px; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
   .facts dd { font-size: 1.3rem; }

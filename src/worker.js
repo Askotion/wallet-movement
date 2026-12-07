@@ -4,6 +4,7 @@ import { traceMove } from './trace.js';
 import { CAT_INDEX } from './labels.js';
 import { computeRisk } from './risk.js';
 import STATIC from './static.gen.js';
+import { satoshiAnswer, heroText, satoshiFaq, faqHtml, jsonLd } from '../public/satoshi.js';
 
 const GENESIS_DAY = Date.UTC(2009, 0, 3) / 1000;
 const DAY = 86400;
@@ -160,6 +161,7 @@ async function buildSummary(env) {
         SUM(spent=0) dn, SUM(CASE WHEN spent=0 THEN value ELSE 0 END) dv,
         SUM(patoshi) pn, SUM(CASE WHEN patoshi=1 THEN value ELSE 0 END) pv,
         SUM(patoshi=1 AND spent=0) pdn, SUM(CASE WHEN patoshi=1 AND spent=0 THEN value ELSE 0 END) pdv,
+        SUM(patoshi=1 AND spent=1 AND spend_time >= 1325376000) p_moved_2012,
         SUM(height < 32490) n09, SUM(CASE WHEN height < 32490 AND spent=0 THEN 1 ELSE 0 END) d09,
         MIN(height) minh, MAX(height) maxh
       FROM outputs`),
@@ -185,6 +187,9 @@ async function buildSummary(env) {
   ]);
   const metaObj = Object.fromEntries(meta.results.map((r) => [r.key, r.value]));
   const pending = await db.prepare("SELECT COUNT(*) n FROM moves WHERE traced_at = 0").first();
+  const patoshiMoves = await db.prepare(`SELECT o.height, o.time, o.value, o.spend_time, o.spend_txid, m.dest_cat, m.dest_label
+      FROM outputs o LEFT JOIN moves m ON m.spend_txid = o.spend_txid
+      WHERE o.patoshi = 1 AND o.spent = 1 ORDER BY o.spend_time DESC LIMIT 8`).all();
   return {
     generated_at: t,
     totals: tot.results[0],
@@ -195,6 +200,7 @@ async function buildSummary(env) {
     flows: flows.results,
     dormancy: dormancy.results,
     risk: computeRisk(recent.results, t),
+    patoshi_moves: patoshiMoves.results,
     meta: { ...metaObj, trace_pending: pending.n },
   };
 }
@@ -330,6 +336,31 @@ async function handleApi(req, env, ctx) {
   return json({ error: 'not found' }, { status: 404 });
 }
 
+// The page is rendered with the live answer and FAQ already in place, so search
+// engines and link previews see the real content without running JavaScript.
+async function renderPage(env, origin, req) {
+  const s = await env.CACHE.get('summary.json', 'json').catch(() => null);
+  const file = STATIC['/index.html'];
+  const etag = `${file.etag}-${s ? s.generated_at : 0}-${origin.length}`;
+  if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304 });
+  let html = file.body.replaceAll('__ORIGIN__', origin);
+  if (s && s.totals) {
+    const a = satoshiAnswer(s), h = heroText(s);
+    html = html
+      .replace('__DESCRIPTION__', escAttr(a.description))
+      .replace('<!--ssr:verdict-->', a.verdict).replace('__VERDICT_STATE__', a.state)
+      .replace('<!--ssr:sub-->', a.sub).replace('<!--ssr:last-->', a.lastHtml)
+      .replace('<!--ssr:headline-->', h.headline).replace('<!--ssr:lede-->', h.lede)
+      .replace('<!--ssr:faq-->', faqHtml(satoshiFaq(s)))
+      .replace('<!--ssr:jsonld-->', `<script type="application/ld+json">${jsonLd(s, origin)}</script>`);
+  } else {
+    html = html.replace('__DESCRIPTION__', 'Has Satoshi Nakamoto moved any bitcoin? A live tracker of every coin mined in 2009 and 2010, including the blocks attributed to Satoshi.')
+      .replace('__VERDICT_STATE__', 'loading');
+  }
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', etag, 'cache-control': 'public, max-age=60' } });
+}
+const escAttr = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 const binCache = new Map();
 function decodeB64(b64) {
   let buf = binCache.get(b64);
@@ -344,13 +375,25 @@ export default {
       try { return await handleApi(req, env, ctx); }
       catch (e) { return json({ error: e.message }, { status: 500 }); }
     }
-    const file = STATIC[url.pathname === '/' ? '/index.html' : url.pathname] || STATIC['/index.html'];
-    // Link previews need absolute URLs; fill in whichever domain served the page.
-    const isHtml = file === STATIC['/index.html'];
-    const etag = isHtml ? `${file.etag}-${url.host}` : file.etag;
-    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304 });
-    const body = file.b64 ? decodeB64(file.b64) : isHtml ? file.body.replaceAll('__ORIGIN__', url.origin) : file.body;
-    return new Response(body, { headers: { 'content-type': file.type, etag, 'cache-control': file.b64 ? 'public, max-age=86400' : 'public, max-age=300' } });
+    // One home for search engines: send the workers.dev host to the custom domain.
+    const canonical = env.CANONICAL_ORIGIN || url.origin;
+    if (url.origin !== canonical && url.hostname.endsWith('.workers.dev')) {
+      return Response.redirect(canonical + url.pathname + url.search, 301);
+    }
+    if (url.pathname === '/robots.txt') {
+      return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${canonical}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+    }
+    if (url.pathname === '/sitemap.xml') {
+      const s = await env.CACHE.get('summary.json', 'json');
+      const lastmod = new Date(((s && s.generated_at) || now()) * 1000).toISOString();
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${canonical}/</loc><lastmod>${lastmod}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url></urlset>\n`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+    }
+    if (url.pathname === '/' || url.pathname === '/index.html') return renderPage(env, canonical, req);
+    const file = STATIC[url.pathname];
+    if (!file) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    if (req.headers.get('if-none-match') === file.etag) return new Response(null, { status: 304 });
+    const body = file.b64 ? decodeB64(file.b64) : file.body;
+    return new Response(body, { headers: { 'content-type': file.type, etag: file.etag, 'cache-control': file.b64 ? 'public, max-age=86400' : 'public, max-age=300' } });
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runCron(env));

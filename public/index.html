@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis Watch: what happened to the coins of 2009 and 2010</title>
-<meta name="description" content="Tracks every coinbase output mined in Bitcoin's first two years: which ones are still dormant, which moved, when, and where to.">
+<title>Has Satoshi Moved? Live tracker of Satoshi Nakamoto's bitcoin</title>
+<meta name="description" content="__DESCRIPTION__">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#0a1226">
 <link rel="canonical" href="__ORIGIN__/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Genesis Watch">
+<meta property="og:site_name" content="Has Satoshi Moved?">
 <meta property="og:url" content="__ORIGIN__/">
-<meta property="og:title" content="Genesis Watch: what happened to the coins of 2009 and 2010?">
-<meta property="og:description" content="Every block reward from Bitcoin's first two years, tracked live: which coins still sleep, which woke up, and where they went. Includes Satoshi's Patoshi blocks and an awakening risk meter.">
+<meta property="og:title" content="Has Satoshi Moved? Live tracker of Satoshi Nakamoto's bitcoin">
+<meta property="og:description" content="__DESCRIPTION__">
 <meta property="og:image" content="__ORIGIN__/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A spiral of about 100,000 dots, one per early Bitcoin block reward, coloured by whether the coins ever moved.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Genesis Watch: what happened to the coins of 2009 and 2010?">
-<meta name="twitter:description" content="Every block reward from Bitcoin's first two years, tracked live: which coins still sleep, which woke up, and where they went.">
+<meta name="twitter:title" content="Has Satoshi Moved? Live tracker of Satoshi Nakamoto's bitcoin">
+<meta name="twitter:description" content="__DESCRIPTION__">
 <meta name="twitter:image" content="__ORIGIN__/og.jpg">
 <meta name="twitter:image:alt" content="A spiral of about 100,000 dots, one per early Bitcoin block reward, coloured by whether the coins ever moved.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230a1226'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e3b55b'/%3E%3Ccircle cx='9' cy='11' r='1.5' fill='%23aebbd6'/%3E%3Ccircle cx='23' cy='21' r='1.5' fill='%23eb6263'/%3E%3C/svg%3E">
@@ -27,6 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<!--ssr:jsonld-->
 </head>
 <body>
 <a class="skip" href="#sky">Skip to the coin map</a>
@@ -34,16 +36,22 @@
 <header class="masthead">
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.2" fill="var(--gold)"/><circle cx="16" cy="16" r="9" fill="none" stroke="var(--line-strong)"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--line)"/><circle cx="25" cy="16" r="1.6" fill="var(--c-exchange)"/><circle cx="7" cy="9" r="1.3" fill="var(--star)"/></svg>
-    <span>Genesis Watch</span>
+    <span>hassatoshimoved<span class="tld">.com</span></span>
   </div>
   <p class="status" id="status" aria-live="polite">Loading chain data…</p>
 </header>
 
 <main>
-  <section class="hero" aria-labelledby="headline">
+  <section class="hero" aria-labelledby="question">
     <div class="hero-text">
-      <h1 id="headline"><span class="ph">Counting the coins of 2009 and 2010…</span></h1>
-      <p class="lede" id="lede"></p>
+      <div class="answer">
+        <h1 id="question">Has Satoshi moved?</h1>
+        <p class="verdict" id="verdict" data-state="__VERDICT_STATE__"><!--ssr:verdict--></p>
+        <p class="verdict-sub" id="verdictSub"><!--ssr:sub--></p>
+        <p class="verdict-last" id="verdictLast"><!--ssr:last--></p>
+      </div>
+      <h2 class="hero-h" id="headline"><!--ssr:headline--></h2>
+      <p class="lede" id="lede"><!--ssr:lede--></p>
       <div class="dormant-bar" id="dormantBar" aria-hidden="true"></div>
       <dl class="facts" id="facts"></dl>
     </div>
@@ -63,7 +71,7 @@
     <div class="obs-head">
       <div>
         <h2 id="skyTitle">The sky of early coins</h2>
-        <p class="hint">Each point is one coinbase output, the 50&nbsp;BTC reward of a single block. Genesis sits at the centre; the spiral winds outward to the last block of 2010. Scroll to zoom, drag to pan, click a point for its story.</p>
+        <p class="hint">Each point is one coinbase output, the 50&nbsp;BTC reward of a single block. Genesis sits at the centre; the spiral winds outward to the last block of 2010. Gold points are blocks attributed to Satoshi that have never moved. Scroll to zoom, drag to pan, click a point for its story.</p>
       </div>
       <div class="controls" role="toolbar" aria-label="Map controls">
         <div class="seg" role="radiogroup" aria-label="Layout">
@@ -154,6 +162,11 @@
     </section>
   </div>
 
+  <section class="panel faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions about Satoshi's coins</h2>
+    <div class="faq-grid" id="faq"><!--ssr:faq--></div>
+  </section>
+
   <div class="two">
     <section class="panel" aria-labelledby="dormTitle">
       <div class="panel-head">
@@ -175,6 +188,10 @@
     </section>
   </div>
 </main>
+
+<footer class="foot">
+  <p><b>hassatoshimoved.com</b> watches every block reward of 2009 and 2010 so you don't have to. Data from mempool.space, Blockstream Esplora and WalletExplorer.com. Not financial advice.</p>
+</footer>
 
 <script type="module" src="/app.js"></script>
 </body>
