@@ -371,6 +371,27 @@ function decodeB64(b64) {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    if (url.protocol === 'http:' && !local) {
+      // straight to the final address in one hop (www and workers.dev go to the apex)
+      const alias = url.hostname.startsWith('www.') || url.hostname.endsWith('.workers.dev');
+      const target = alias && env.CANONICAL_ORIGIN ? env.CANONICAL_ORIGIN : `https://${url.host}`;
+      return Response.redirect(target + url.pathname + url.search, 301);
+    }
+    const res = await serve(req, env, ctx, url);
+    if (local) return res;
+    // Browsers that have seen the site once go straight to HTTPS for a year.
+    const out = new Response(res.body, res);
+    out.headers.set('strict-transport-security', 'max-age=31536000');
+    return out;
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runCron(env));
+  },
+};
+
+async function serve(req, env, ctx, url) {
+  {
     if (url.pathname.startsWith('/api/')) {
       try { return await handleApi(req, env, ctx); }
       catch (e) { return json({ error: e.message }, { status: 500 }); }
@@ -395,8 +416,5 @@ export default {
     if (req.headers.get('if-none-match') === file.etag) return new Response(null, { status: 304 });
     const body = file.b64 ? decodeB64(file.b64) : file.body;
     return new Response(body, { headers: { 'content-type': file.type, etag: file.etag, 'cache-control': file.b64 ? 'public, max-age=86400' : 'public, max-age=300' } });
-  },
-  async scheduled(event, env, ctx) {
-    ctx.waitUntil(runCron(env));
-  },
-};
+  }
+}
