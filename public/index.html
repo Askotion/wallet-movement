@@ -74,7 +74,7 @@
     <div class="obs-head">
       <div>
         <h2 id="skyTitle">The sky of early coins</h2>
-        <p class="hint">Each point is one coinbase output, the 50&nbsp;BTC reward of a single block. Genesis sits at the centre; the spiral winds outward to the last block of 2010. Gold points are blocks attributed to Satoshi that have never moved. Scroll to zoom, drag to pan, click a point for its story.</p>
+        <p class="hint">Each point is one coinbase output, the 50&nbsp;BTC reward of a single block. Genesis sits at the centre; the spiral winds outward to the last block of 2010. Gold points are blocks attributed to Satoshi that have never moved. Pick a year under “Moved since” to keep only coins that moved in or after it. Scroll to zoom, drag to pan, click a point for its story.</p>
       </div>
       <div class="controls" role="toolbar" aria-label="Map controls">
         <div class="seg" role="radiogroup" aria-label="Layout">
@@ -87,6 +87,9 @@
           <button role="radio" aria-checked="false" data-filter="dormant">Never moved</button>
           <button role="radio" aria-checked="false" data-filter="moved">Moved</button>
         </div>
+        <label class="since" id="sinceBox"><span>Moved since</span>
+          <select id="since" aria-label="Only show coins that moved in or after this year"><option value="">Any time</option></select>
+        </label>
         <button class="ghost" id="resetView">Reset view</button>
       </div>
     </div>

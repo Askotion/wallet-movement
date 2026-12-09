@@ -48,6 +48,7 @@ const state = {
   today: Math.floor((Date.now() / 1000 - GENESIS) / DAY) + 1,
   asOf: null,
   layout: 'galaxy', filter: 'all', isolate: null,
+  since: 0, // year: only coins that moved on or after 1 Jan of it (0 = off)
   selected: -1, hover: -1,
 };
 
@@ -262,7 +263,10 @@ const sky = (() => {
     if (sd && sd <= state.asOf) return 10 + state.cat[i];
     return state.pat[i] ? 1 : 0;
   }
+  // spendDay is days since genesis + 1, so the first day of the year maps to day + 1
+  const sinceDay = () => Math.floor((Date.UTC(state.since, 0, 1) / 1000 - GENESIS) / DAY) + 1;
   function visible(i, st) {
+    if (state.since && !(st >= 10 && state.spendDay[i] >= sinceDay())) return false;
     if (state.isolate) {
       if (state.isolate === 'dormant') return st === 0;
       if (state.isolate === 'patoshi-dormant') return st === 1;
@@ -297,6 +301,7 @@ const sky = (() => {
     let total = 0, dormant = 0, movedV = 0, seen = 0, patTotal = 0, patDorm = 0;
     const minX = -r * 4, maxX = W + r * 4, minY = -r * 4, maxY = H + r * 4;
     const recentDays = 365;
+    const hit = { n: 0, v: 0, first: -1, last: -1 }; // matches of the "moved since" filter
     for (let i = 0; i < state.N; i++) {
       const st = styleOf(i);
       if (st < 0) continue;
@@ -304,11 +309,17 @@ const sky = (() => {
       total += v; seen++;
       if (st < 10) dormant += v; else movedV += v;
       if (state.pat[i]) { patTotal += v; if (st === 1) patDorm += v; }
+      const vis = visible(i, st);
+      if (state.since && vis) {
+        hit.n++; hit.v += v;
+        if (hit.first < 0) hit.first = i; // outputs are sorted by height
+        if (hit.last < 0 || state.spendDay[i] > state.spendDay[hit.last]) hit.last = i;
+      }
       const sx = (pos[i * 2] - cam.x) * k + W / 2, sy = (pos[i * 2 + 1] - cam.y) * k + H / 2;
       if (sx < minX || sx > maxX || sy < minY || sy > maxY) continue;
-      if (!visible(i, st)) { ghosts.push(sx, sy); continue; }
+      if (!vis) { ghosts.push(sx, sy); continue; }
       let b = buckets.get(st); if (!b) buckets.set(st, (b = [])); b.push(sx, sy);
-      if (st >= 10 && state.asOf - state.spendDay[i] < recentDays && state.spendDay[i] > 1100) halos.push(sx, sy, st);
+      if (st >= 10 && (state.since || (state.asOf - state.spendDay[i] < recentDays && state.spendDay[i] > 1100))) halos.push(sx, sy, st);
     }
     // ghosts
     if (ghosts.length) {
@@ -318,8 +329,9 @@ const sky = (() => {
       for (let j = 0; j < ghosts.length; j += 2) ctx.rect(ghosts[j] - gr, ghosts[j + 1] - gr, gr * 2, gr * 2);
       ctx.fill();
     }
-    // halos for coins that moved within a year of the shown date (after 2012)
-    for (let j = 0; j < halos.length; j += 3) {
+    // halos for coins that moved within a year of the shown date (after 2012),
+    // or for every match of the "moved since" filter while there are few enough
+    if (!state.since || halos.length <= 3 * 4000) for (let j = 0; j < halos.length; j += 3) {
       const s = sprite(colorOf(halos[j + 2])), hs = Math.max(14, r * 10);
       ctx.drawImage(s, halos[j] - hs / 2, halos[j + 1] - hs / 2, hs, hs);
     }
@@ -346,7 +358,24 @@ const sky = (() => {
       ctx.beginPath(); ctx.arc(sx, sy, Math.max(6, r * 3), 0, Math.PI * 2); ctx.stroke();
     }
     const dormPct = pct(dormant, total);
+    if (state.since) { $('#asof').innerHTML = sinceText(hit); return; }
     $('#asof').innerHTML = `<span>${state.asOf >= state.today ? 'Today' : 'As of ' + dayToDate(state.asOf)}</span><b>${fmtPct(dormPct)} never moved</b><span>${nf0.format(movedV)} of ${nf0.format(total)} BTC moved${patTotal ? `, Patoshi ${fmtPct(pct(patDorm, patTotal))} untouched` : ''}</span>`;
+  }
+
+  function sinceText(hit) {
+    const when = state.asOf >= state.today ? 'Today' : 'As of ' + dayToDate(state.asOf);
+    const what = state.isolate ? ({ dormant: 'never-moved', 'patoshi-dormant': 'never-moved Patoshi' }[state.isolate] ?? CAT[state.isolate].label.toLowerCase())
+      : state.filter === 'patoshi' ? 'Patoshi' : '';
+    const head = `${nf0.format(hit.n)} ${what ? what + ' ' : ''}output${hit.n === 1 ? '' : 's'} moved since ${state.since}`;
+    let sub;
+    if (hit.n) {
+      const f = hit.first, l = hit.last;
+      sub = `${nf0.format(hit.v)} BTC. Earliest block ${nf0.format(state.height[f])}, moved ${dayToDate(state.spendDay[f] - 1)}. ` +
+        `Latest move ${dayToDate(state.spendDay[l] - 1)}, block ${nf0.format(state.height[l])}`;
+    } else {
+      sub = state.asOf < sinceDay() ? `Move the time slider past ${state.since} to see them` : 'None match this filter';
+    }
+    return `<span>${when}</span><b>${head}</b><span>${sub}</span>`;
   }
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -617,6 +646,15 @@ function seg(selector, attr, fn) {
 seg('.controls', 'layout', (v) => sky.setLayout(v));
 seg('.controls', 'filter', (v) => { state.filter = v; state.isolate = null; renderLegend(); sky.draw(); });
 $('#resetView').addEventListener('click', () => sky.reset());
+{
+  const sel = $('#since');
+  for (let y = new Date().getUTCFullYear(); y >= 2009; y--) sel.add(new Option(String(y), String(y)));
+  sel.addEventListener('change', () => {
+    state.since = Number(sel.value) || 0;
+    $('#sinceBox').classList.toggle('on', !!state.since);
+    sky.draw();
+  });
+}
 
 const timeIn = $('#time');
 function setTime(d, fromInput = false) {

@@ -142,6 +142,11 @@ h2 { font: 400 var(--step-2)/1.2 var(--serif); margin: 0 0 4px; }
 .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; cursor: pointer; color: var(--text-2); font-size: var(--step--1); }
 .seg button[aria-checked="true"] { background: var(--sky-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .seg button:hover { color: var(--text); }
+.since { display: inline-flex; align-items: center; gap: 8px; background: var(--sky-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 3px 3px 12px; color: var(--text-2); font-size: var(--step--1); }
+.since select { border: 0; border-radius: 999px; padding: 5px 10px; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+.since select:hover, .since.on select { color: var(--text); }
+.since.on select { background: var(--sky-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.since select option { background: var(--sky-2); color: var(--text); }
 .ghost { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--text-2); cursor: pointer; font-size: var(--step--1); }
 .ghost:hover { color: var(--text); border-color: var(--line-strong); }
 
