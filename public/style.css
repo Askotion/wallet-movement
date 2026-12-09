@@ -149,6 +149,17 @@ h2 { font: 400 var(--step-2)/1.2 var(--serif); margin: 0 0 4px; }
 .since select option { background: var(--sky-2); color: var(--text); }
 .ghost { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--text-2); cursor: pointer; font-size: var(--step--1); }
 .ghost:hover { color: var(--text); border-color: var(--line-strong); }
+.full-btn { display: inline-flex; align-items: center; gap: 7px; }
+.full-btn svg { width: 14px; height: 14px; }
+
+/* full screen: the map, its controls, side panel and time slider fill the screen */
+html.no-scroll { overflow: hidden; }
+.observatory.obs-full { position: fixed; inset: 0; z-index: 50; margin: 0; padding: 14px 18px 12px; max-width: none; width: auto; background: var(--sky); display: flex; flex-direction: column; overflow: hidden; }
+.observatory.obs-full .obs-head { flex: none; align-items: center; margin-bottom: 10px; }
+.observatory.obs-full .obs-head .hint { display: none; }
+.observatory.obs-full .sky-wrap { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.observatory.obs-full .sky, .observatory.obs-full .side { height: auto; min-height: 0; }
+.observatory.obs-full .scrubber { flex: none; padding-top: 10px; }
 
 .sky-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #060b19; }
 .sky { position: relative; height: min(78vh, 820px); min-height: 480px; }
@@ -309,4 +320,23 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
   table.dest .opt { display: none; }
   table.dest td, table.dest th { padding: 8px 6px; }
   table.dest td:first-child { overflow-wrap: anywhere; }
+}
+
+/* full screen on narrower screens: map on top, side panel below */
+@media (max-width: 1100px) {
+  .observatory.obs-full .sky-wrap { grid-template-rows: minmax(0, 1fr) minmax(0, 34%); }
+  .observatory.obs-full .side { border-top: 1px solid var(--line); }
+}
+@media (max-width: 700px) {
+  .observatory.obs-full { padding: 10px 10px 8px; }
+  .observatory.obs-full .sky { display: flex; flex-direction: column; }
+  .observatory.obs-full .sky canvas { flex: 1 1 0; height: auto; min-height: 0; }
+  /* one swipeable row each for the controls and the legend, so the map keeps the room */
+  .observatory.obs-full .obs-head > div:first-child { display: none; }
+  .observatory.obs-full .obs-head { margin-bottom: 8px; }
+  .observatory.obs-full .controls, .observatory.obs-full .legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .observatory.obs-full .controls > *, .observatory.obs-full .legend li { flex: none; }
+  .observatory.obs-full .legend { padding: 8px 10px; }
+  .observatory.obs-full .full-btn { order: -1; padding: 6px 10px; }
+  .observatory.obs-full .full-btn span { display: none; }
 }

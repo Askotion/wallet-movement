@@ -248,7 +248,10 @@ const sky = (() => {
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const oldMin = Math.min(W, H);
     W = canvas.clientWidth; H = canvas.clientHeight;
+    // keep the same part of the map in view when the canvas changes size (full screen, rotation)
+    if (pos && oldMin > 0 && Math.min(W, H) > 0) cam.k *= Math.min(W, H) / oldMin;
     canvas.width = W * dpr; canvas.height = H * dpr;
     if (pos) draw();
   }
@@ -650,6 +653,36 @@ function seg(selector, attr, fn) {
 seg('.controls', 'layout', (v) => sky.setLayout(v));
 seg('.controls', 'filter', (v) => { state.filter = v; state.isolate = null; renderLegend(); sky.draw(); });
 $('#resetView').addEventListener('click', () => sky.reset());
+
+// full screen: the browser's Fullscreen API where it exists for any element,
+// otherwise (iPhone Safari) the section simply covers the whole window
+{
+  const obs = $('.observatory'), btn = $('#fullView');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const isFull = () => obs.classList.contains('obs-full');
+  function setFull(on) {
+    obs.classList.toggle('obs-full', on);
+    document.documentElement.classList.toggle('no-scroll', on);
+    btn.setAttribute('aria-pressed', String(on));
+    $('#fullLabel').textContent = on ? 'Exit full screen' : 'Full screen';
+    btn.setAttribute('aria-label', $('#fullLabel').textContent);
+    $('#fullIcon').setAttribute('d', on ? 'M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4' : 'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4');
+  }
+  btn.addEventListener('click', () => {
+    if (isFull()) {
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else setFull(false);
+      return;
+    }
+    setFull(true);
+    const req = obs.requestFullscreen || obs.webkitRequestFullscreen;
+    try { req?.call(obs)?.catch?.(() => {}); } catch { /* window-filling fallback stays */ }
+  });
+  const onChange = () => { if (!fsEl() && isFull()) setFull(false); };
+  document.addEventListener('fullscreenchange', onChange);
+  document.addEventListener('webkitfullscreenchange', onChange);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isFull() && !fsEl()) setFull(false); });
+}
 $('#asof').addEventListener('click', (e) => {
   const b = e.target.closest('.asof-go'); if (!b) return;
   const i = sky.indexOfHeight(Number(b.dataset.h));
