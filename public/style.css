@@ -156,6 +156,9 @@ h2 { font: 400 var(--step-2)/1.2 var(--serif); margin: 0 0 4px; }
 .sky canvas:active { cursor: grabbing; }
 .asof { position: absolute; left: 20px; top: 16px; pointer-events: none; text-shadow: 0 0 6px #060b19, 0 0 14px #060b19; font: 300 var(--step-1)/1.35 var(--serif); color: var(--text-2); }
 .asof b { display: block; font-weight: 400; color: var(--text); font-size: var(--step-2); }
+.asof span { display: block; }
+.asof-go { pointer-events: auto; margin-top: 8px; background: var(--sky-2); border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 12px; color: var(--text); font: 400 var(--step--1)/1.2 var(--sans); cursor: pointer; text-shadow: none; }
+.asof-go:hover { border-color: var(--gold); color: var(--gold); }
 .legend { position: absolute; left: 16px; bottom: 14px; right: 16px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .legend li { pointer-events: auto; }
 .legend button { display: inline-flex; align-items: center; gap: 7px; background: #0a1226d9; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px 4px 9px; font-size: 0.78rem; color: var(--text-2); cursor: pointer; backdrop-filter: blur(4px); }

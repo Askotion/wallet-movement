@@ -358,9 +358,12 @@ const sky = (() => {
       ctx.beginPath(); ctx.arc(sx, sy, Math.max(6, r * 3), 0, Math.PI * 2); ctx.stroke();
     }
     const dormPct = pct(dormant, total);
-    if (state.since) { $('#asof').innerHTML = sinceText(hit); return; }
-    $('#asof').innerHTML = `<span>${state.asOf >= state.today ? 'Today' : 'As of ' + dayToDate(state.asOf)}</span><b>${fmtPct(dormPct)} never moved</b><span>${nf0.format(movedV)} of ${nf0.format(total)} BTC moved${patTotal ? `, Patoshi ${fmtPct(pct(patDorm, patTotal))} untouched` : ''}</span>`;
+    if (state.since) { setAsof(sinceText(hit)); return; }
+    setAsof(`<span>${state.asOf >= state.today ? 'Today' : 'As of ' + dayToDate(state.asOf)}</span><b>${fmtPct(dormPct)} never moved</b><span>${nf0.format(movedV)} of ${nf0.format(total)} BTC moved${patTotal ? `, Patoshi ${fmtPct(pct(patDorm, patTotal))} untouched` : ''}</span>`);
   }
+  // only touch the DOM when the text changes, so the button in it stays clickable while the map redraws
+  let asofHtml = '';
+  function setAsof(html) { if (html !== asofHtml) $('#asof').innerHTML = asofHtml = html; }
 
   function sinceText(hit) {
     const when = state.asOf >= state.today ? 'Today' : 'As of ' + dayToDate(state.asOf);
@@ -375,7 +378,8 @@ const sky = (() => {
     } else {
       sub = state.asOf < sinceDay() ? `Move the time slider past ${state.since} to see them` : 'None match this filter';
     }
-    return `<span>${when}</span><b>${head}</b><span>${sub}</span>`;
+    const go = hit.n ? `<button class="asof-go" data-h="${state.height[hit.first]}">Go to earliest block ${nf0.format(state.height[hit.first])}</button>` : '';
+    return `<span>${when}</span><b>${head}</b><span>${sub}</span>${go}`;
   }
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -646,6 +650,11 @@ function seg(selector, attr, fn) {
 seg('.controls', 'layout', (v) => sky.setLayout(v));
 seg('.controls', 'filter', (v) => { state.filter = v; state.isolate = null; renderLegend(); sky.draw(); });
 $('#resetView').addEventListener('click', () => sky.reset());
+$('#asof').addEventListener('click', (e) => {
+  const b = e.target.closest('.asof-go'); if (!b) return;
+  const i = sky.indexOfHeight(Number(b.dataset.h));
+  if (i >= 0) { select(i); sky.flyTo(i); }
+});
 {
   const sel = $('#since');
   for (let y = new Date().getUTCFullYear(); y >= 2009; y--) sel.add(new Option(String(y), String(y)));
