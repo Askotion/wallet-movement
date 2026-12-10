@@ -11,11 +11,15 @@ const rows = JSON.parse(readFileSync(join(dir, 'coinbase.json'), 'utf8'));
 const traces = existsSync(join(dir, 'traces.json')) ? JSON.parse(readFileSync(join(dir, 'traces.json'), 'utf8')) : {};
 const labels = existsSync(join(dir, 'labels.json')) ? JSON.parse(readFileSync(join(dir, 'labels.json'), 'utf8')) : {};
 const out = join(dir, 'seed');
-// refined Patoshi classification (scripts/patoshi.py), if available
-if (existsSync(join(dir, 'patoshi.json'))) {
-  const P = new Set(JSON.parse(readFileSync(join(dir, 'patoshi.json'), 'utf8')));
-  for (const r of rows) r.patoshi = P.has(r.height) ? 1 : 0;
+// strict Patoshi classification (scripts/patoshi.py). Required: the nonce-only tag that
+// bootstrap.mjs writes also matches about a fifth of other miners' blocks, and would report
+// their later moves as Satoshi's.
+if (!existsSync(join(dir, 'patoshi.json'))) {
+  console.error(`missing ${join(dir, 'patoshi.json')}: run scripts/extranonce.mjs and scripts/patoshi.py first`);
+  process.exit(1);
 }
+const P = new Set(JSON.parse(readFileSync(join(dir, 'patoshi.json'), 'utf8')));
+for (const r of rows) r.patoshi = P.has(r.height) ? 1 : 0;
 mkdirSync(out, { recursive: true });
 // BIP30 duplicates: blocks 91722 and 91812 share coinbase txids with 91880 and 91842.
 // The earlier outputs were overwritten and can never be spent.

@@ -42,7 +42,7 @@ npx wrangler d1 create genesis-watch        # put the id into wrangler.jsonc
 npx wrangler kv namespace create CACHE      # put the id into wrangler.jsonc
 npx wrangler d1 execute genesis-watch --remote --file schema.sql
 npm run bootstrap                           # writes data/coinbase.json (about 30 min)
-node scripts/extranonce.mjs data && (cd data && python3 ../scripts/patoshi.py 0.5 10)   # refined Patoshi tags
+NODE_USE_ENV_PROXY=1 node scripts/extranonce.mjs data && python3 scripts/patoshi.py data   # strict Patoshi tags (required by build-seed)
 node scripts/trace-local.mjs data           # optional: pre-trace moves since 2012
 node scripts/build-seed.mjs data <current tip height>
 node scripts/d1-load.mjs <account id> <database id> data/seed/*.sql
