@@ -3,8 +3,8 @@
 // without the Workers Assets upload (which needs a separate upload token).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
-const BINARY = new Set(['jpg', 'png', 'webp']);
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon' };
+const BINARY = new Set(['jpg', 'png', 'webp', 'ico']);
 const files = {};
 for (const f of readdirSync('public')) {
   const ext = f.split('.').pop();
