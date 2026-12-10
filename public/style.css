@@ -361,9 +361,11 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
 .article ul, .article ol { padding-left: 1.2em; margin: 0 0 16px; }
 .article li { margin-bottom: 6px; }
 .article code { font-size: 0.9em; background: var(--sky-3); padding: 1px 5px; border-radius: 4px; color: var(--text); word-break: break-all; }
-.answer-box { border: 1px solid var(--line-strong); border-left: 3px solid var(--gold); background: var(--sky-2); border-radius: 10px; padding: 18px 22px; margin: 0 0 28px; }
+.answer-box { position: relative; padding: 2px 0 2px 28px; margin: 6px 0 34px; }
+.answer-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--gold); }
 .answer-box p { margin: 0; color: var(--text); font: 300 var(--step-1)/1.6 var(--serif); }
-.answer-box p + p { margin-top: 10px; }
+.answer-box p + p { margin-top: 12px; }
+.answer-box strong { font-weight: 500; color: var(--gold); }
 .toc { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin: 0 0 12px; }
 .toc p { margin: 0 0 6px; font-size: var(--step--1); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; }
 .toc ol { margin: 0; columns: 2 260px; column-gap: 32px; }
@@ -391,3 +393,4 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
 .note { font-size: var(--step--1) !important; color: var(--text-3) !important; }
 .research-link { margin: 14px 0 0; font-size: var(--step--1); }
 .research-link a { color: var(--gold); }
+@media (max-width: 700px) { .answer-box { padding-left: 20px; } }
