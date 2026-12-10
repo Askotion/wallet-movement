@@ -41,6 +41,10 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.2" fill="var(--gold)"/><circle cx="16" cy="16" r="9" fill="none" stroke="var(--line-strong)"/><circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--line)"/><circle cx="25" cy="16" r="1.6" fill="var(--c-exchange)"/><circle cx="7" cy="9" r="1.3" fill="var(--star)"/></svg>
     <span>hassatoshimoved<span class="tld">.com</span></span>
   </a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="/">Tracker</a>
+    <a href="/research/satoshi-coins-moved" aria-current="page">Research</a>
+  </nav>
 </header>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Live tracker</a> / Research</nav>
 
@@ -64,7 +68,7 @@
     <li><a href="#when-satoshi-left">When Satoshi went quiet</a></li>
     <li><a href="#what-the-map-shows">What the map shows</a></li>
     <li><a href="#pattern-is-not-proof">Why “Patoshi coins moved” is usually wrong</a></li>
-    <li><a href="#three-tests">Three tests on 895 moved rewards</a></li>
+    <li><a href="#three-tests">Three tests on 5,532 moved blocks</a></li>
     <li><a href="#the-19-rewards">The 19 rewards that pass</a></li>
     <li><a href="#december-2026">December 2026: who moved 20,200 BTC?</a></li>
     <li><a href="#why-now">Why it matters right now: quantum</a></li>
@@ -106,7 +110,7 @@
 <p>About 32% of those coins have never moved. For the coins with Satoshi's mining pattern the share is far higher:</p>
 <figure>
   <img src="/satoshi-map-stash.webp" width="1200" height="1004" loading="lazy" alt="Spiral map filtered to Patoshi blocks. The inner disk, covering 2009, is almost entirely gold, meaning never moved.">
-  <figcaption>Map filtered to “Patoshi”. Each dot is one 50&nbsp;BTC block reward, with genesis in the centre and January 2010 on the inner ring. Gold means never moved. 95% of these coins are untouched.</figcaption>
+  <figcaption>Map filtered to “Patoshi”. Each dot is one 50&nbsp;BTC block reward, with genesis in the centre and January 2010 on the inner ring. Gold means never moved. 99.9% of these coins are untouched.</figcaption>
 </figure>
 <p>This is the filter I started with, set to 2012. It shows everything that moved in that year or later:</p>
 <figure>
@@ -116,41 +120,41 @@
 <p>The timeline chart on the front page shows the same thing month by month. Early coins moved in huge amounts in 2010 and 2011. Back then 50&nbsp;BTC was worth a few dollars. Miners spent their rewards or sold them, and some lost the wallet. After 2011 very little moves.</p>
 <figure>
   <img src="/satoshi-timeline-since-2009.webp" width="1200" height="641" loading="lazy" alt="Monthly bar chart of early coins moved, 2009 to 2026. Large bars in 2010 and 2011, almost nothing after 2012, a small spike in December 2026.">
-  <figcaption>BTC from 2009–2010 block rewards moved per month. Gold dots mark months in which a block with the tracker's Patoshi tag moved. The spike on the far right is December 2026.</figcaption>
+  <figcaption>BTC from 2009–2010 block rewards moved per month. Gold dots mark months in which a Patoshi block moved. There are none after July 2010. The spike on the far right is December 2026.</figcaption>
 </figure>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Moved in</th><th class="r">All early rewards (BTC)</th><th class="r">With Patoshi tag</th><th class="r">Pass all three tests</th></tr></thead>
+  <thead><tr><th>Moved in</th><th class="r">All early rewards (BTC)</th><th class="r">With Patoshi nonce pattern</th><th class="r">Pass all three tests</th></tr></thead>
   <tbody>
-    <tr><td>2009</td><td class="r">137,600</td><td class="r">248</td><td class="r">6</td></tr>
-    <tr><td>2010</td><td class="r">2,320,972</td><td class="r">279</td><td class="r">13</td></tr>
-    <tr><td>2011</td><td class="r">632,251</td><td class="r">338</td><td class="r">0</td></tr>
-    <tr><td>2012–2016</td><td class="r">199,343</td><td class="r">22</td><td class="r">0</td></tr>
-    <tr><td>2017–2021</td><td class="r">67,050</td><td class="r">2</td><td class="r">0</td></tr>
-    <tr><td>2022–2025</td><td class="r">12,895</td><td class="r">3</td><td class="r">0</td></tr>
-    <tr class="hl"><td>2026 (to 10 Dec)</td><td class="r">23,050</td><td class="r">3</td><td class="r">0</td></tr>
+    <tr><td>2009</td><td class="r">137,600</td><td class="r">538</td><td class="r">6</td></tr>
+    <tr><td>2010</td><td class="r">2,320,972</td><td class="r">3,008</td><td class="r">13</td></tr>
+    <tr><td>2011</td><td class="r">632,251</td><td class="r">1,534</td><td class="r">0</td></tr>
+    <tr><td>2012–2016</td><td class="r">199,343</td><td class="r">251</td><td class="r">0</td></tr>
+    <tr><td>2017–2021</td><td class="r">67,050</td><td class="r">115</td><td class="r">0</td></tr>
+    <tr><td>2022–2025</td><td class="r">12,895</td><td class="r">6</td><td class="r">0</td></tr>
+    <tr class="hl"><td>2026 (to 10 Dec)</td><td class="r">23,050</td><td class="r">80</td><td class="r">0</td></tr>
   </tbody>
 </table>
 </div>
-<p class="note">Counts in the last two columns are block rewards of 50&nbsp;BTC. The tag uses the tracker's strict Patoshi rule (18,817 blocks). The three tests are explained below.</p>
-<p>The middle column is what tripped me up at first. 30 tagged rewards moved after 2011, three of them in the last few days. Read naively, that is Satoshi moving coins. The explanation turned out to be in how the tag works.</p>
+<p class="note">Counts in the last two columns are block rewards of 50&nbsp;BTC, for blocks up to 54,316, the last block Patoshi mined. The three tests are explained below.</p>
+<p>The middle column is where most “Satoshi moved” headlines come from. 452 blocks with Satoshi's nonce pattern moved after 2011, 78 of them in the first week of December 2026 alone. Read naively, that is Satoshi moving coins. The explanation is in how the pattern works.</p>
 
 <h2 id="pattern-is-not-proof">Why “Patoshi coins moved” is usually wrong</h2>
 <p>Nobody knows Satoshi's addresses. The attribution rests on a fingerprint in the blocks themselves. Starting in 2013, Sergio Lerner showed that one miner in 2009 and early 2010 left a recognisable trace in two fields of every block: the last byte of the <em>nonce</em> always fell in a narrow range, and the <em>extranonce</em> counted up in a steady line. That miner produced around 22,000 blocks, roughly 1.1 million BTC, and almost never spent anything. Lerner called it Patoshi. In 2019 he wrote that “99.9% of all Patoshi blocks are unspent”.</p>
 <p>The weak point is the nonce part. The last nonce byte falls in Patoshi's range (0–9 or 19–58) for 50 of 256 possible values. <strong>So about one in five blocks from <em>other</em> miners has the same nonce pattern by pure chance.</strong> Any list built mostly on that pattern contains other people's blocks, and those people did spend their coins.</p>
-<p>That has fooled people before. On 20 May 2020 the reward of block 3,654, mined in February 2009, moved for the first time. Headlines asked whether Satoshi was back. Lerner answered the same day that the block was not in the Patoshi pattern. The tracker's own rule also counts block 3,654 as Patoshi, which is why I wanted a stricter check.</p>
+<p>That has fooled people before. On 20 May 2020 the reward of block 3,654, mined in February 2009, moved for the first time. Headlines asked whether Satoshi was back. Lerner answered the same day that the block was not in the Patoshi pattern. Any list that leans on the nonce pattern alone will contain blocks like this one, which is why I wanted a stricter check.</p>
 
-<h2 id="three-tests">Three tests on 895 moved rewards</h2>
-<p>Of the 18,817 blocks the tracker tags as Patoshi, 895 have moved at some point (44,750&nbsp;BTC). I put each of them through three checks. Blocks Satoshi really mined should pass all three.</p>
+<h2 id="three-tests">Three tests on 5,532 moved blocks</h2>
+<p>Up to block 54,316, 28,745 blocks carry the Patoshi nonce pattern. 5,532 of them have moved at some point. I put every one of them through three checks. Blocks Satoshi really mined should pass all three.</p>
 <h3>Test 1: was it spent alone?</h3>
-<p>If a transaction spends a Patoshi-tagged reward together with rewards that clearly aren't Patoshi, the person who signed it held keys to both. The simpler explanation is another miner whose block happened to land in the nonce range. <strong>849 of the 895 were spent together with non-Patoshi rewards.</strong> One of them, on 14 November 2013, combined 22 early rewards. Only 5 were tagged, and the coins went to Bitstamp.</p>
+<p>If a transaction spends a pattern block together with rewards that are clearly someone else's (a different nonce, or mined after Patoshi stopped), the person who signed it held keys to both. The simpler explanation is another miner whose block happened to land in the nonce range. <strong>5,186 of the 5,532 were spent together with such rewards.</strong> One of them, on 14 November 2013, combined 22 early rewards. Only 6 had the pattern, and the coins went to Bitstamp.</p>
 <h3>Test 2: does the nonce pattern beat chance?</h3>
-<p>This one doesn't rely on the tag at all. I took every block up to 54,316 that moved after 2011 and checked how many carry the Patoshi nonce range. If Satoshi were behind those moves, it would be close to 100%. Pure chance gives 19.5%.</p>
+<p>This one looks at the moves themselves. I took every block up to 54,316 that moved after 2011 and checked how many carry the Patoshi nonce range. If Satoshi were behind those moves, it would be close to 100%. Pure chance gives 19.5%.</p>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Group of blocks (up to height 54,316)</th><th class="r">Blocks</th><th class="r">With Patoshi nonce pattern</th></tr></thead>
   <tbody>
-    <tr><td>Tagged Patoshi, never moved</td><td class="r">17,922</td><td class="r">100%</td></tr>
+    <tr><td>Patoshi blocks (all three tests passed)</td><td class="r">18,570</td><td class="r">100%</td></tr>
     <tr><td>Every block that moved in 2012 or later</td><td class="r">2,152</td><td class="r">21.0%</td></tr>
     <tr class="hl"><td>Every block that moved in December 2026</td><td class="r">400</td><td class="r">19.5%</td></tr>
     <tr><td>Expected by pure chance</td><td class="r"></td><td class="r">19.5%</td></tr>
@@ -159,22 +163,22 @@
 </div>
 <p>The blocks that moved in the last 15 years carry the pattern about as often as random blocks would.</p>
 <h3>Test 3: does the extranonce sit on Satoshi's line?</h3>
-<p>This is the stronger fingerprint, and the hardest to hit by accident. Patoshi's extranonce climbs steadily from block to block. A real Patoshi block has to fit between the Patoshi blocks mined just before and just after it. For each moved block I compared it with the six pattern blocks on each side. Coinbase data comes from mempool.space.</p>
+<p>This is the stronger fingerprint, and the hardest to hit by accident. Patoshi's extranonce climbs steadily from block to block. For each block I look at the pattern blocks within 20 heights on either side. At least half of them have to sit on the same rising line, blocks with other nonces must not share that line, and the block has to fit between the Patoshi blocks mined just before and after it. Coinbase data comes from mempool.space.</p>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Tagged blocks</th><th class="r">Blocks</th><th class="r">On the extranonce line</th></tr></thead>
+  <thead><tr><th>Blocks with the nonce pattern</th><th class="r">Blocks</th><th class="r">On the Patoshi line</th></tr></thead>
   <tbody>
-    <tr><td>Never moved (control group)</td><td class="r">17,922</td><td class="r">90.7%</td></tr>
-    <tr><td>Moved before Satoshi's last email (27 Apr 2011)</td><td class="r">532</td><td class="r">4.9%</td></tr>
-    <tr><td>Moved after it, rest of 2011</td><td class="r">333</td><td class="r">1.5%</td></tr>
-    <tr class="hl"><td>Moved in 2012 or later</td><td class="r">30</td><td class="r">0 of 30</td></tr>
+    <tr><td>Never moved</td><td class="r">23,213</td><td class="r">18,551</td></tr>
+    <tr><td>Moved before Satoshi's last email (27 Apr 2011)</td><td class="r">3,782</td><td class="r">25</td></tr>
+    <tr><td>Moved after it, rest of 2011</td><td class="r">1,298</td><td class="r">5</td></tr>
+    <tr class="hl"><td>Moved in 2012 or later</td><td class="r">452</td><td class="r">0</td></tr>
   </tbody>
 </table>
 </div>
-<p>Nine out of ten untouched Patoshi blocks pass. Of the 30 tagged rewards that moved after 2011, none does. Block 2,455 from 2024, the one that got me started, has an extranonce of 303, while the Patoshi blocks around it sit at 150 to 153. Block 3,654 from 2020 has 477, with its neighbours around 2,360. Numbers that far off the line mean a different machine.</p>
+<p>Four out of five untouched pattern blocks sit on the line. That fits: they include Satoshi's roughly 20,000 blocks plus other miners' lucky ones. Of the 452 pattern blocks that moved after 2011, not one does, and the five from 2011 that do were all spent together with another miner's coins. Block 2,455 from 2024, the one that got me started, has an extranonce of 303, while the Patoshi blocks around it sit at 150 to 153. Block 3,654 from 2020 has 477, with its neighbours around 2,360. Numbers that far off the line mean a different machine.</p>
 
 <h2 id="the-19-rewards">The 19 rewards that pass</h2>
-<p>Passing all three tests means a reward is tagged, sits on the extranonce line, and was spent without any non-Patoshi coins. 19 block rewards qualify, 950&nbsp;BTC in total. Lopp counted “fewer than 20” spent Patoshi blocks in 2022, which matches.</p>
+<p>Passing all three tests means a block has the nonce pattern, sits on the Patoshi line and was never spent together with another miner's coins. 18,570 blocks pass, about 928,500&nbsp;BTC, and that is the set the tracker shows as Patoshi. Only 19 of them have ever moved, 950&nbsp;BTC in total. Lopp counted “fewer than 20” spent Patoshi blocks in 2022, which matches.</p>
 <div class="table-wrap">
 <table>
   <thead><tr><th>Spent (UTC)</th><th>Blocks</th><th class="r">BTC</th><th>What we know</th></tr></thead>
@@ -184,9 +188,10 @@
     <tr><td>1 Feb 2009</td><td>2,459 and 2,485</td><td class="r">100</td><td>One transaction, recipient unknown</td></tr>
     <tr><td>2 Feb 2009</td><td>688</td><td class="r">50</td><td>Recipient unknown</td></tr>
     <tr><td>18 Apr 2009</td><td>5,326</td><td class="r">50</td><td><a href="https://mempool.space/tx/ea84d39ef6f7b3b23fbf899e11a9bb18478a19413579a69f3005359da7a62c49" rel="nofollow noopener" target="_blank">Sent to Mike Hearn</a> during their test swap</td></tr>
-    <tr><td>17 May 2010</td><td>10 blocks from 2009</td><td class="r">500</td><td><a href="https://mempool.space/tx/499d0f5d452891ebe18a8c23cc0a554459a0ba3341ef021f3fae15926a977ffd" rel="nofollow noopener" target="_blank">One transaction</a>, two weeks after the last Patoshi block</td></tr>
+    <tr><td>17 May 2010</td><td>9 blocks from 2009</td><td class="r">450</td><td><a href="https://mempool.space/tx/499d0f5d452891ebe18a8c23cc0a554459a0ba3341ef021f3fae15926a977ffd" rel="nofollow noopener" target="_blank">One transaction</a>, two weeks after the last Patoshi block, together with a tenth reward (block 23,014) that sits just off the line</td></tr>
     <tr><td>17 May 2010</td><td>877 and 15,625</td><td class="r">100</td><td><a href="https://mempool.space/tx/028ad2c836163295e4723a49dd418ee8fb55a14613b1186675f01124b60fb763" rel="nofollow noopener" target="_blank">An hour later</a></td></tr>
-    <tr class="hl"><td>23 Jul 2010</td><td>18,522</td><td class="r">50</td><td><a href="https://mempool.space/tx/b98eabc10cf29d23ab2079c9981795944df1c50d180e5efbf52a892d46e153e2" rel="nofollow noopener" target="_blank">The last one</a></td></tr>
+    <tr><td>23 Jul 2010</td><td>29,097</td><td class="r">50</td><td><a href="https://mempool.space/tx/d3b94dcede3cbb08c7c0fdd1889478baa5a0b482cd917f276fa07be702326385" rel="nofollow noopener" target="_blank">Single reward</a></td></tr>
+    <tr class="hl"><td>23 Jul 2010</td><td>18,522</td><td class="r">50</td><td><a href="https://mempool.space/tx/b98eabc10cf29d23ab2079c9981795944df1c50d180e5efbf52a892d46e153e2" rel="nofollow noopener" target="_blank">The last one</a>, 55 minutes later</td></tr>
   </tbody>
 </table>
 </div>
@@ -204,8 +209,8 @@
 <p>My own numbers point the same way:</p>
 <ul>
   <li><strong>Nonce:</strong> 19.5% of the blocks moved in December carry the Patoshi nonce pattern. That is the rate you get from random blocks.</li>
-  <li><strong>Extranonce:</strong> 75 of the moved blocks carry the nonce pattern but aren't tagged by the tracker, the 30,178 type. None of them sits on Satoshi's line. The three that are tagged (14,203, 14,385 and 29,893) fail too.</li>
-  <li><strong>What got picked:</strong> in the range of blocks 14,000 to 14,999 (May 2009), Patoshi mined three out of four blocks. Before the wave, 707 tagged and 81 untagged rewards there were still dormant. The mover took 18 of the 81 untagged ones and only 2 of the 707 tagged, and those 2 fail the extranonce test. Someone holding Satoshi's keys would have had mostly tagged rewards to move.</li>
+  <li><strong>Extranonce:</strong> 78 of the moved blocks carry the nonce pattern, block 30,178 among them. None of them sits on Satoshi's line.</li>
+  <li><strong>What got picked:</strong> in the range of blocks 14,000 to 14,999 (May 2009), Patoshi mined about seven out of ten blocks. Before the wave, 710 Patoshi rewards and 78 others there were still dormant. The mover took 20 of the 78 others and none of the 710. Someone holding Satoshi's keys would have had mostly Patoshi rewards to move.</li>
   <li><strong>How it was done:</strong> each transaction takes one old pay-to-public-key output plus the dust strangers had sent to the same key over the years, and sends everything to a single fresh SegWit address. 370 of the 404 go to P2WSH, which is usually multisig. Nothing went to an exchange. It looks like an orderly custody move.</li>
 </ul>
 <p>My reading is that this is an early miner, probably one person or one company, moving their keys out of the oldest address type. The timing has a likely explanation, covered in the next section.</p>
@@ -220,8 +225,8 @@
 <h2 id="limits">What this can't prove</h2>
 <ul>
   <li>The Patoshi attribution is statistical. There is no cryptographic proof. It is very likely that Satoshi was Patoshi, but it isn't proven.</li>
-  <li>The tracker's tag is deliberately strict: 18,817 blocks up to January 2010, about 941,000&nbsp;BTC. Lerner's full set runs to block 54,316 in May 2010 and has around 22,000 blocks. The nonce and extranonce tests above cover all blocks up to 54,316, so those later blocks are included there.</li>
-  <li>My extranonce test is a simple neighbour comparison, not Lerner's full method. It misses about one in ten real Patoshi blocks (the control group passes 90.7%). I wouldn't use it to decide a single block on its own. What I rely on is the difference between groups: 90.7% for untouched blocks, 0 of 30 for blocks moved after 2011.</li>
+  <li>The Patoshi set here is deliberately strict: 18,570 blocks up to block 52,973, about 928,500&nbsp;BTC. Lerner counts around 22,000 blocks. A block the tests can't confirm is left out, so the true set is somewhat larger.</li>
+  <li>My line test is a simplified version of Lerner's method. It is built to reject doubtful blocks, so it would rather leave out a real Patoshi block than let another miner's block in. What I rely on is the difference between groups: 18,551 of 23,213 untouched pattern blocks on the line, 0 of 452 among those moved after 2011.</li>
   <li>Satoshi could have kept coins outside the Patoshi blocks, or bought some later. Nobody can see those, and this analysis says nothing about them.</li>
   <li>The December wave was still running when I wrote this. The numbers are a snapshot from 10 December 2026. The <a href="/">live tracker</a> has the current state.</li>
 </ul>
@@ -234,7 +239,7 @@
 <h3>Did Satoshi move coins in December 2026?</h3>
 <p>No. The 404 rewards (20,200&nbsp;BTC) that moved from 3 to 9 December carry the Patoshi nonce pattern only as often as chance would, and none of them sits on Satoshi's extranonce line. Arkham withdrew its “Satoshi” label for block 30,178 the same day.</p>
 <h3>How many bitcoin does Satoshi have?</h3>
-<p>Estimates range from about 700,000 to 1.1 million BTC. The tracker's strict count is 18,817 blocks, about 941,000&nbsp;BTC, of which 95% has never moved.</p>
+<p>Estimates range from about 700,000 to 1.1 million BTC. The strict count used here is 18,570 blocks, about 928,500&nbsp;BTC, of which 99.9% has never moved.</p>
 <p><a class="cta" href="/">Open the live tracker →</a></p>
 
 <h2 id="sources">Sources</h2>

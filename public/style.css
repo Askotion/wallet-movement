@@ -63,6 +63,10 @@ main { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 80px
 .brand { display: flex; align-items: center; gap: 10px; font: 500 var(--step-1)/1 var(--serif); letter-spacing: 0.01em; }
 .brand svg { width: 30px; height: 30px; }
 .status { margin: 0; color: var(--text-3); font-size: var(--step--1); text-align: right; }
+.site-nav { display: flex; gap: 4px; margin-right: auto; margin-left: 12px; }
+.site-nav a { color: var(--text-2); text-decoration: none; font-size: var(--step--1); padding: 6px 12px; border-radius: 999px; border: 1px solid transparent; }
+.site-nav a:hover { color: var(--text); border-color: var(--line-strong); }
+.site-nav a[aria-current="page"] { color: var(--text); background: var(--sky-3); border-color: var(--line); }
 .status .live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--s-good); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px #0aac2333; }
 
 /* -------------------------------------------------------------------- hero */
@@ -283,6 +287,7 @@ table.dest .barcell span { display: block; height: 6px; border-radius: 3px; }
   main { padding: 0 14px 56px; }
   .masthead { flex-wrap: wrap; gap: 4px 12px; padding: 16px 14px 0; }
   .status { width: 100%; text-align: left; font-size: 0.75rem; }
+  .site-nav { margin-left: 0; }
   .hero { padding: 22px 0 30px; gap: 28px; }
   .hero-h { font-size: 1.7rem; margin-bottom: 14px; }
   .answer h1 { font-size: 1.6rem; }
