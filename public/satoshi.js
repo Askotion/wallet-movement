@@ -4,7 +4,7 @@
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const btc = (sats) => nf0.format(Math.round(sats / 1e8));
-const pctFmt = (x) => (x >= 99.5 && x < 100 ? '99.5' : x.toFixed(x < 10 ? 1 : 0)) + '%';
+const pctFmt = (x) => (x >= 99 && x < 100 ? Math.min(99.9, x).toFixed(1) : x.toFixed(x < 10 ? 1 : 0)) + '%';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const longDate = (t) => { const d = new Date(t * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

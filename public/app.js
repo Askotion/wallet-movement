@@ -25,7 +25,8 @@ const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const nf2 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const btc = (sats) => { const b = sats / 1e8; return (Math.abs(b) >= 100 ? nf0 : nf2).format(b); };
 const pct = (a, b) => (b ? (100 * a / b) : 0);
-const fmtPct = (x) => (x >= 10 ? x.toFixed(0) : x.toFixed(1)) + '%';
+// never round a share just short of 100% up to 100%: 99.9% untouched is not all of it
+const fmtPct = (x) => (x >= 99 && x < 100 ? Math.min(99.9, x).toFixed(1) : x >= 10 ? x.toFixed(0) : x.toFixed(1)) + '%';
 const fmtDate = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const dayToDate = (d) => fmtDate(GENESIS + d * DAY);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
