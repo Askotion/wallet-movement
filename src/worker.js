@@ -7,6 +7,11 @@ import STATIC from './static.gen.js';
 import { satoshiAnswer, heroText, satoshiFaq, faqHtml, jsonLd } from '../public/satoshi.js';
 
 const GENESIS_DAY = Date.UTC(2009, 0, 3) / 1000;
+
+// Long-form pages: clean URL -> embedded file, with the date the text last changed (for the sitemap).
+const ARTICLES = {
+  '/research/satoshi-coins-moved': { file: '/satoshi-coins-moved.html', lastmod: '2026-12-10' },
+};
 const DAY = 86400;
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -408,8 +413,19 @@ async function serve(req, env, ctx, url) {
     if (url.pathname === '/sitemap.xml') {
       const s = await env.CACHE.get('summary.json', 'json');
       const lastmod = new Date(((s && s.generated_at) || now()) * 1000).toISOString();
-      return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${canonical}/</loc><lastmod>${lastmod}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url></urlset>\n`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+      const pages = Object.entries(ARTICLES).map(([path, a]) => `<url><loc>${canonical}${path}</loc><lastmod>${a.lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`).join('');
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${canonical}/</loc><lastmod>${lastmod}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>${pages}</urlset>\n`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     }
+    const article = ARTICLES[url.pathname.replace(/\/$/, '')];
+    if (article) {
+      if (url.pathname.endsWith('/')) return Response.redirect(canonical + url.pathname.slice(0, -1), 301);
+      const f = STATIC[article.file];
+      if (req.headers.get('if-none-match') === f.etag) return new Response(null, { status: 304 });
+      return new Response(f.body.replaceAll('__ORIGIN__', canonical), { headers: { 'content-type': f.type, etag: f.etag, 'cache-control': 'public, max-age=300' } });
+    }
+    // one address per article: the raw file name redirects to the clean URL
+    const alias = Object.entries(ARTICLES).find(([, a]) => a.file === url.pathname);
+    if (alias) return Response.redirect(canonical + alias[0], 301);
     if (url.pathname === '/' || url.pathname === '/index.html') return renderPage(env, canonical, req);
     const file = STATIC[url.pathname];
     if (!file) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
